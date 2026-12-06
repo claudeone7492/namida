@@ -120,13 +120,18 @@ void main(List<String> args) {
 
       const app = Namida();
       const rootWidget = kScreenshotsMode ? ScreenshotsRoot(child: app) : app;
-      await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
-      runApp(
-        LiquidGlassWidgets.wrap(
-          child: rootWidget,
-          brightnessResolver: Theme.maybeBrightnessOf,
-        ),
-      );
+      if (const bool.fromEnvironment('CI_TEST')) {
+        // -- the emulator's software GL stalls while compiling the glass shaders
+        runApp(rootWidget);
+      } else {
+        await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
+        runApp(
+          LiquidGlassWidgets.wrap(
+            child: rootWidget,
+            brightnessResolver: Theme.maybeBrightnessOf,
+          ),
+        );
+      }
     },
     (error, stack) => logger.error(error.runtimeType, e: error, st: stack),
     zoneValues: {
