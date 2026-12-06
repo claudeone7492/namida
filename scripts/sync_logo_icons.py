@@ -93,9 +93,10 @@ def main() -> None:
     light_logo = average_luminance(logo) > 150
     icon_background = (11, 11, 15, 255) if light_logo else (255, 245, 235, 255)
 
-    # In-app brand icon and default layer icon.
-    save(on_background(logo, 512, icon_background), ROOT / "assets" / "namida_icon.png")
-    save(on_background(logo, 564, icon_background), ROOT / "assets" / "namida.png")
+    # In-app brand icon and default layer icon. Keep them transparent: both are
+    # tinted at draw time by the theme.
+    save(contain(logo, 512, 0.08), ROOT / "assets" / "namida_icon.png")
+    save(contain(logo, 564, 0.08), ROOT / "assets" / "namida.png")
     save(monochrome(logo, 1500, 0.24), ROOT / "assets" / "namida_icon_monet.png")
 
     # Square artwork for MSIX and the Android 12 splash safe zone.
