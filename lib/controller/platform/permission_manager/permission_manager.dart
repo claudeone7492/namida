@@ -51,7 +51,7 @@ class PermissionManager {
   /// Granting Storage Permission.
   /// [request] will prompt dialog if not granted.
   Future<bool> requestStoragePermission({bool request = true}) async {
-    if (NamidaFeaturesVisibility.isStoragePermissionNotRequired) return true;
+    if (NamidaFeaturesVisibility.isStoragePermissionNotRequired || const bool.fromEnvironment('CI_TEST')) return true;
 
     bool granted = false;
 

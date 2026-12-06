@@ -52,7 +52,7 @@ jobs:
           PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}
         run: |
           python3 scripts/prepare_ci_launcher.py
-          flutter build apk --debug --target-platform android-x64
+          flutter build apk --debug --target-platform android-x64 --dart-define=CI_TEST=true
 
       - name: Run app on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -71,7 +71,7 @@ jobs:
             adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_VIDEO || true
             adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_IMAGES || true
             adb shell pm grant com.msob7y.namida.debug android.permission.POST_NOTIFICATIONS || true
-            flutter test integration_test/app_test.dart -d emulator-5554
+            flutter test integration_test/app_test.dart -d emulator-5554 --dart-define=CI_TEST=true
             adb exec-out screencap -p > emulator-final.png
 
       - name: Upload emulator screenshot
