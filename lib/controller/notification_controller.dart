@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -36,6 +38,11 @@ class NotificationManager {
 
   static bool _didInitTimezones = false;
 
+  static final _initCompleter = Completer<void>();
+
+  /// Completes after [init] has configured the plugin.
+  static Future<void> get waitForInit => _initCompleter.future;
+
   static const _historyImportID = 1;
   static const _historyImportPayload = 'history_import';
   static const _historyImportChannelName = 'History Import';
@@ -56,31 +63,35 @@ class NotificationManager {
     requestSoundPermission: false,
   );
 
-  static Future<bool?> init() {
+  static Future<bool?> init() async {
     if (!_didInitTimezones) {
       _didInitTimezones = true;
       tzdata.initializeTimeZones();
     }
-    final didInit = _flutterLocalNotificationsPlugin.initialize(
-      settings: InitializationSettings(
-        android: const AndroidInitializationSettings('ic_stat_musicnote'),
-        windows: WindowsInitializationSettings(
-          appName: Branding.appName,
-          appUserModelId: 'namidaco.namida.notification',
-          guid: '51435cfe-f7be-4a73-82c1-50d53a8e7ae6',
-          iconPath: AppPaths.NAMIDA_LOGO_LAYER,
+    try {
+      final didInit = await _flutterLocalNotificationsPlugin.initialize(
+        settings: InitializationSettings(
+          android: const AndroidInitializationSettings('ic_stat_musicnote'),
+          windows: WindowsInitializationSettings(
+            appName: Branding.appName,
+            appUserModelId: 'namidaco.namida.notification',
+            guid: '51435cfe-f7be-4a73-82c1-50d53a8e7ae6',
+            iconPath: AppPaths.NAMIDA_LOGO_LAYER,
+          ),
+          linux: const LinuxInitializationSettings(
+            defaultActionName: 'namidaco.namida.notification',
+          ),
+          iOS: _darwinInitializationSettings,
+          macOS: _darwinInitializationSettings,
         ),
-        linux: const LinuxInitializationSettings(
-          defaultActionName: 'namidaco.namida.notification',
-        ),
-        iOS: _darwinInitializationSettings,
-        macOS: _darwinInitializationSettings,
-      ),
-      onDidReceiveBackgroundNotificationResponse: _onDidReceiveLocalNotification,
-      onDidReceiveNotificationResponse: _onDidReceiveLocalNotification,
-    );
-    _flutterLocalNotificationsPlugin.cancelAll();
-    return didInit;
+        onDidReceiveBackgroundNotificationResponse: _onDidReceiveLocalNotification,
+        onDidReceiveNotificationResponse: _onDidReceiveLocalNotification,
+      );
+      await _flutterLocalNotificationsPlugin.cancelAll();
+      return didInit;
+    } finally {
+      if (!_initCompleter.isCompleted) _initCompleter.complete();
+    }
   }
 
   Future<void> ensurePermissionGranted() async {

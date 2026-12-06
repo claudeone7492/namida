@@ -42,6 +42,7 @@ class BossNotificationsService {
 
   Future<void> initialize() async {
     if (_initialized) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     _initialized = true;
 
     NotificationManager.onBossNotificationTap = (payload) => unawaited(handlePayload(payload));
@@ -49,6 +50,9 @@ class BossNotificationsService {
 
     _videos = Branding.featuredArtistFallbackVideos.map((video) => _BossVideo(id: video.id, title: video.title)).toList();
 
+    try {
+      await NotificationManager.waitForInit.timeout(const Duration(seconds: 15));
+    } catch (_) {}
     await NotificationManager.instance.ensurePermissionGranted();
     final initialPayload = await NotificationManager.takeInitialBossPayload();
     if (initialPayload != null) unawaited(handlePayload(initialPayload));
@@ -73,6 +77,7 @@ class BossNotificationsService {
   }
 
   Future<void> _scheduleDaily() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     try {
       await NotificationManager.cancelBossDailyNotifications();
       if (!settings.dailyBossNotifications.value) return;
