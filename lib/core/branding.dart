@@ -89,18 +89,18 @@ class Branding {
 
   static const String koraCustomerName = String.fromEnvironment(
     'KORA_CUSTOMER_NAME',
-    defaultValue: 'Boss Supporter',
+    defaultValue: '$appName Supporter',
   );
   static const String koraCustomerEmail = String.fromEnvironment(
     'KORA_CUSTOMER_EMAIL',
-    defaultValue: 'supporter@boss.app',
+    defaultValue: 'supporter@$appId.app',
   );
 
   /// Preset "buy me a coffee" amounts, in [koraCurrency] major units.
   static const List<int> koraSupportAmounts = [500, 1000, 2000, 5000, 10000];
   static const int koraDefaultAmount = 1000;
 
-  static const String koraSupportTitle = 'Buy me a coffee';
+  static const String koraSupportTitle = 'Support $appName';
   static const String koraSupportSubtitle = 'Support $appName with a one-time payment.';
   static const String koraSupportNarration = 'Support $appName';
   static const String koraPoweredBy = 'Powered by Kora';
