@@ -12,7 +12,7 @@ struct PlayPauseControl: ControlWidget {
         Label("Play/Pause", systemImage: "playpause.fill")
       }
     }
-    .displayName("Namida play/pause")
-    .description("Plays or pauses Namida.")
+    .displayName("Boss play/pause")
+    .description("Plays or pauses Boss.")
   }
 }

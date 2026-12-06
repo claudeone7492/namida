@@ -10,6 +10,7 @@ import 'package:namida/controller/player_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
 import 'package:namida/core/constants.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/ntheme.dart';
 import 'package:namida/core/translations/language.dart';
@@ -1311,7 +1312,7 @@ abstract class NamidaJellys {
   static void promptEnableOnce() {
     if (!kAllowJellysInvasion || settings.extra.jellysInvasion.value != null) return;
     settings.extra.jellysInvasion.save(false);
-    promptEnable('The jellyfishes want to invade namida');
+    promptEnable('The jellyfishes want to invade ${Branding.appName}');
   }
 
   /// Sampled off the artworks, abyss blue through to bell-glow cyan.

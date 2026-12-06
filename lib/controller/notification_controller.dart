@@ -6,6 +6,7 @@ import 'package:namida/controller/json_to_history_parser.dart';
 import 'package:namida/controller/platform/base.dart';
 import 'package:namida/controller/platform/permission_manager/permission_manager.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -52,7 +53,7 @@ class NotificationManager {
       settings: InitializationSettings(
         android: const AndroidInitializationSettings('ic_stat_musicnote'),
         windows: WindowsInitializationSettings(
-          appName: 'Namida',
+          appName: Branding.appName,
           appUserModelId: 'namidaco.namida.notification',
           guid: '51435cfe-f7be-4a73-82c1-50d53a8e7ae6',
           iconPath: AppPaths.NAMIDA_LOGO_LAYER,

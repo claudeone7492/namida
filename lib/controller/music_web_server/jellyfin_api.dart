@@ -304,8 +304,8 @@ class _JellyfinApi {
     String? token,
   }) {
     final buf = StringBuffer()
-      ..write('MediaBrowser Client="Namida"')
-      ..write(', Device="Namida"')
+      ..write('MediaBrowser Client="${Branding.appName}"')
+      ..write(', Device="${Branding.appName}"')
       ..write(', DeviceId="$deviceId"')
       ..write(', Version="$version"');
     if (token != null) buf.write(', Token="$token"');

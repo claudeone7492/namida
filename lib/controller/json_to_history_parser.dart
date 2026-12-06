@@ -27,6 +27,7 @@ import 'package:namida/controller/notification_controller.dart';
 import 'package:namida/controller/platform/zip_manager/zip_manager.dart';
 import 'package:namida/controller/playlist_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -521,7 +522,7 @@ class JsonToHistoryParser {
         };
         final backupFile = await BackupController.inst.createBackupFile(
           backupItems.map((e) => e.resolve()).toList(),
-          filenamePrefix: 'Namida History Backup',
+          filenamePrefix: '${Branding.appName} History Backup',
         );
         if (backupFile == null) {
           _closeParsingDialog();

@@ -37,7 +37,7 @@ Get-NetFirewallApplicationFilter -Program '{exe}' -ErrorAction SilentlyContinue 
   static Future<String> run() async {
     final report = StringBuffer();
     final version = NamidaDeviceInfo.version?.prettyVersion ?? NamidaDeviceInfo.packageInfo?.version;
-    report.writeln('namida $version | ${Platform.operatingSystem} ${Platform.operatingSystemVersion} | sync v${SyncUtils.kSyncVersion}');
+    report.writeln('${Branding.appName} $version | ${Platform.operatingSystem} ${Platform.operatingSystemVersion} | sync v${SyncUtils.kSyncVersion}');
 
     final preferredInterface = await SyncUtils.getPreferredInterface();
     await _writeInterfaces(report, preferredInterface);
@@ -178,7 +178,7 @@ Get-NetFirewallApplicationFilter -Program '{exe}' -ErrorAction SilentlyContinue 
 
     if (foundAddresses.isEmpty) {
       report.writeln(
-        '! no other namida server answered. make sure the server is started on the other device, and that the router does not isolate clients (guest networks usually do)',
+        '! no other ${Branding.appName} server answered. make sure the server is started on the other device, and that the router does not isolate clients (guest networks usually do)',
       );
     }
 

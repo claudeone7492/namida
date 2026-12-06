@@ -219,7 +219,7 @@ class NamidaMainActivity : FlutterActivity() {
               startActivity(intent)
               result.success(true)
           } catch (e: Exception) {
-              result.error("LAUNCH_FAILED", "Could not launch Namida Sync: ${e.message}", null)
+              result.error("LAUNCH_FAILED", "Could not launch ${getString(R.string.app_name)} Sync: ${e.message}", null)
           }
         }
 

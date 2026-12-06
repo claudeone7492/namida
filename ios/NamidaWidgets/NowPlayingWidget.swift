@@ -40,7 +40,7 @@ struct NowPlayingEntry: TimelineEntry {
   let isFavourite: Bool
   let artwork: UIImage?
 
-  static let placeholder = NowPlayingEntry(date: Date(), title: "Namida", message: nil, isPlaying: false, isFavourite: false, artwork: nil)
+  static let placeholder = NowPlayingEntry(date: Date(), title: "Boss", message: nil, isPlaying: false, isFavourite: false, artwork: nil)
 
   static func current() -> NowPlayingEntry {
     typealias Key = NamidaWidgetsShared.Key
@@ -49,7 +49,7 @@ struct NowPlayingEntry: TimelineEntry {
     let artwork = artworkPath.flatMap { UIImage(contentsOfFile: $0) }
     return NowPlayingEntry(
       date: Date(),
-      title: defaults?.string(forKey: Key.title) ?? "Namida",
+      title: defaults?.string(forKey: Key.title) ?? "Boss",
       message: defaults?.string(forKey: Key.message),
       isPlaying: defaults?.bool(forKey: Key.playing) ?? false,
       isFavourite: defaults?.bool(forKey: Key.favourite) ?? false,

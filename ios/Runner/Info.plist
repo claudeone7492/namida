@@ -11,7 +11,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Namida</string>
+	<string>Boss</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -70,7 +70,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Namida</string>
+	<string>Boss</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -130,9 +130,9 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Namida finds and syncs with your other devices, and joins listening parties on your local network.</string>
+	<string>Finds and syncs with your other devices, and joins listening parties on your local network.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Namida saves the images and videos you share to your photo library.</string>
+	<string>Saves the images and videos you share to your photo library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

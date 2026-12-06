@@ -2,7 +2,7 @@
 part of 'music_web_server_base.dart';
 
 class _PlexApi {
-  static const _kProduct = 'Namida';
+  static const _kProduct = Branding.appName;
   static const _kPageSize = 400;
 
   static const kTokenHeader = 'X-Plex-Token';

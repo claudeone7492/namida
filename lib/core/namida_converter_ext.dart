@@ -49,6 +49,7 @@ import 'package:namida/controller/sync_manager/sync_manager.dart';
 import 'package:namida/controller/thumbnail_manager.dart';
 import 'package:namida/controller/version_controller.dart';
 import 'package:namida/controller/vibrator_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -2002,7 +2003,7 @@ extension InterruptionTypeL10n on InterruptionType {
 
   String? toSubtitle() => switch (this) {
     InterruptionType.shouldPause => lang.shouldPauseNote,
-    InterruptionType.shouldDuck => lang.shouldDuckNote,
+    InterruptionType.shouldDuck => Branding.localize(lang.shouldDuckNote),
     InterruptionType.unknown => null,
   };
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="widget_label">Namida</string>
+  <string name="app_name">Boss</string>
+  <string name="widget_label">Boss</string>
   <string name="widget_description">Playback controls for the currently playing track.</string>
   <string name="widget_config_label">Widget settings</string>
 </resources>

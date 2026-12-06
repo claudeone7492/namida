@@ -33,6 +33,7 @@ import 'package:namida/class/version_wrapper.dart';
 import 'package:namida/controller/connectivity.dart';
 import 'package:namida/controller/current_color.dart';
 import 'package:namida/controller/file_browser.dart';
+import 'package:namida/controller/kora_checkout_controller.dart';
 import 'package:namida/controller/miniplayer_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/platform/namida_channel/namida_channel.dart';
@@ -45,6 +46,7 @@ import 'package:namida/controller/version_controller.dart';
 import 'package:namida/controller/video_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
 import 'package:namida/controller/window_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -67,6 +69,7 @@ import 'package:namida/ui/pages/settings_page.dart';
 import 'package:namida/ui/widgets/animated_widgets.dart';
 import 'package:namida/ui/widgets/artwork.dart';
 import 'package:namida/ui/widgets/baked_blur.dart';
+import 'package:namida/ui/widgets/brand_wordmark.dart';
 import 'package:namida/ui/widgets/custom_tooltip.dart';
 import 'package:namida/ui/widgets/effects/effects.dart';
 import 'package:namida/ui/widgets/library/multi_artwork_container.dart';
@@ -4498,12 +4501,13 @@ class NamidaLogoContainer extends StatelessWidget {
           if (displayText) ...[
             const SizedBox(width: 10.0),
             Expanded(
-              child: NamidaText(
-                'Namida',
-                style: const NText(.large, size: .s17p5),
-                color: NColors.fixed(foregroundColor.withOpacityExt(foregroundColorOpacity * 0.9)),
-                overflow: TextOverflow.fade,
-                softWrap: false,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: BrandWordmark(
+                  height: 20.0,
+                  alignment: Alignment.centerLeft,
+                ),
               ),
             ),
           ],
@@ -5564,9 +5568,9 @@ class NamidaSupportButton extends StatelessWidget {
       icon: Broken.heart,
       iconWidget: iconWidget,
       text: title ?? lang.support,
-      onTap: () {
-        closeDialog.closeDialog();
-        NamidaLinkUtils.openLink(AppSocial.DONATE_BUY_ME_A_COFFEE);
+      onTap: () async {
+        if (closeDialog) await NamidaNavigator.inst.closeDialog();
+        await KoraCheckout.start();
       },
     );
   }

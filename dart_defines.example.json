@@ -1,0 +1,14 @@
+{
+  "KORA_PUBLIC_KEY": "",
+  "KORA_TEST_PUBLIC_KEY": "",
+  "KORA_SECRET_KEY": "",
+  "KORA_TEST_SECRET_KEY": "",
+  "KORA_IS_TEST_MODE": false,
+  "KORA_CURRENCY": "NGN",
+  "KORA_CUSTOMER_NAME": "Boss Supporter",
+  "KORA_CUSTOMER_EMAIL": "supporter@boss.app",
+  "BOSS_SUPPORT_EMAIL": "",
+  "BOSS_UPDATE_REPO_OWNER": "",
+  "BOSS_UPDATE_REPO_NAME": "",
+  "BOSS_UPDATE_REPO_BETA_NAME": ""
+}

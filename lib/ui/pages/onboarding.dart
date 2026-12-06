@@ -9,6 +9,7 @@ import 'package:namida/controller/indexer_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/platform/permission_manager/permission_manager.dart';
 import 'package:namida/controller/queue_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/extensions.dart';
@@ -54,7 +55,7 @@ class _FirstRunConfigureScreenState extends State<FirstRunConfigureScreen> {
     if (!didGrantStoragePermission) {
       snackyy(
         title: lang.storagePermissionDenied,
-        message: lang.storagePermissionDeniedSubtitle,
+        message: Branding.localize(lang.storagePermissionDeniedSubtitle),
         top: false,
         isError: true,
       );

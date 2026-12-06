@@ -51,6 +51,7 @@ import 'package:namida/ui/pages/subpages/smart_playlist_tracks_subpage.dart';
 import 'package:namida/ui/pages/subpages/your_year_page.dart';
 import 'package:namida/ui/widgets/animated_widgets.dart';
 import 'package:namida/ui/widgets/artwork.dart';
+import 'package:namida/ui/widgets/brand_wordmark.dart';
 import 'package:namida/ui/widgets/creative_animations.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/library/album_card.dart';
@@ -620,10 +621,7 @@ abstract class _HomePageStateBase<T extends ItemWithDate, E, S extends StatefulW
                             child: Row(
                               children: [
                                 const Expanded(
-                                  child: NamidaText(
-                                    'Namida',
-                                    style: NText(.large, size: .s32),
-                                  ),
+                                  child: BrandWordmark(),
                                 ),
                                 NamidaIconButton(
                                   icon: Broken.chart_21,

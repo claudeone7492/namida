@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:namida/controller/logs_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/translations/language.dart';
@@ -90,7 +91,7 @@ class PermissionManager {
     if (!settings.canAskForBatteryOptimizations.value) return false;
 
     snackyy(
-      message: lang.ignoreBatteryOptimizationsSubtitle,
+      message: Branding.localize(lang.ignoreBatteryOptimizationsSubtitle),
       displayDuration: SnackDisplayDuration.eternal,
       top: false,
       isError: true,
@@ -125,7 +126,7 @@ class PermissionManager {
     }
 
     if (!await Permission.manageExternalStorage.isGranted || await Permission.manageExternalStorage.isDenied) {
-      if (showError) snackyy(title: lang.storagePermissionDenied, message: lang.storagePermissionDeniedSubtitle, isError: true);
+      if (showError) snackyy(title: lang.storagePermissionDenied, message: Branding.localize(lang.storagePermissionDeniedSubtitle), isError: true);
       return false;
     }
     return createDir();

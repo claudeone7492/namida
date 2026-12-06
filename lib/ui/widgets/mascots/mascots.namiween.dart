@@ -16,7 +16,7 @@ abstract class _Namiween {
         height: 38.0,
       ),
       title: 'Namiween',
-      message: 'namida is knocking.. trick or treat ?',
+      message: '${Branding.appName} is knocking.. trick or treat ?',
       displayDuration: SnackDisplayDuration.tutorial,
       button: SnackbarButton(
         text: lang.accept,

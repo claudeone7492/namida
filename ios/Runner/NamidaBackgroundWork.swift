@@ -7,6 +7,12 @@ import UIKit
 /// both can expire while the work goes on: the grace is started again every time the app is active again,
 /// the continued task with every new download (the system only accepts one asked for by the user's action).
 final class NamidaBackgroundWork {
+  private static var appDisplayName: String {
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+      ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String)
+      ?? ""
+  }
+
   static let shared = NamidaBackgroundWork()
 
   /// read from Info.plist: sideloading tools can rename the bundle id, never this list, and an unlisted identifier crashes on register.
@@ -78,7 +84,7 @@ final class NamidaBackgroundWork {
     #if compiler(>=6.2)
     guard continuedTask == nil else { return }
     guard #available(iOS 26.0, *), let identifier = continuedTaskIdentifier else { return }
-    let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: "Namida", subtitle: "Downloading")
+    let request = BGContinuedProcessingTaskRequest(identifier: identifier, title: appDisplayName, subtitle: "Downloading")
     request.strategy = .fail
     try? BGTaskScheduler.shared.submit(request)
     #endif
@@ -104,7 +110,7 @@ final class NamidaBackgroundWork {
     guard itemsCount != shownItemsCount else { return }
     shownItemsCount = itemsCount
     let subtitle = itemsCount == 1 ? "Downloading 1 file" : "Downloading \(itemsCount) files"
-    task.updateTitle("Namida", subtitle: subtitle)
+    task.updateTitle(appDisplayName, subtitle: subtitle)
     #endif
   }
 

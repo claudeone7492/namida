@@ -7,6 +7,7 @@ import 'package:namida/class/http_response_wrapper.dart';
 import 'package:namida/class/version_wrapper.dart';
 import 'package:namida/controller/connectivity.dart';
 import 'package:namida/controller/network_proxy_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/utils.dart';
 
@@ -24,6 +25,7 @@ class VersionController {
   DateTime? _allReleaseslastFetchedTime;
 
   void ensureInitialized() async {
+    if (!Branding.hasUpdateRepo) return;
     await VersionWrapper.waitForCurrentVersionFetch;
     if (_latestVersion.value == null) {
       ConnectivityController.inst.executeOrRegister(_fetchLatestVersion);
@@ -31,6 +33,7 @@ class VersionController {
   }
 
   void ensureRefreshed() async {
+    if (!Branding.hasUpdateRepo) return;
     await VersionWrapper.waitForCurrentVersionFetch;
     ConnectivityController.inst.executeOrRegister(_fetchLatestVersion);
   }
@@ -44,6 +47,7 @@ class VersionController {
   }
 
   Future<List<VersionReleaseInfo>?> fetchReleasesAfterCurrent() async {
+    if (!Branding.hasUpdateRepo) return [];
     final current = _currentVersion;
     if (current == null) return [];
     if (_releasesAfterCurrent.value?.firstOrNull?.version == _latestVersion.value && !_preferReFetchAllReleases()) return _releasesAfterCurrent.value!;
@@ -90,14 +94,14 @@ class VersionReleaseInfo {
 
 class _IsolateExecuter {
   static Future<dynamic> _requestReleasesApi(bool isBeta, ClientSettings? settings, {String endpoint = '', Map<String, dynamic>? queryParameters}) async {
-    final repoName = isBeta ? 'namida-snapshots' : 'namida';
-    final uri = Uri.https('api.github.com', '/repos/namidaco/$repoName/releases$endpoint', queryParameters);
+    final repoName = isBeta && Branding.updateRepoBetaName.trim().isNotEmpty ? Branding.updateRepoBetaName : Branding.updateRepoName;
+    final uri = Uri.https('api.github.com', '/repos/${Branding.updateRepoOwner}/$repoName/releases$endpoint', queryParameters);
     const String? token = null;
     final response = await NamidaHttp.get(
       uri.toString(),
       settings: settings,
       headers: const HttpHeaders.rawMap({
-        'User-Agent': 'namida',
+        'User-Agent': Branding.appName,
         if (token != null) 'Authorization': 'Bearer $token',
       }),
     );

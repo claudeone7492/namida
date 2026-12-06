@@ -1,0 +1,145 @@
+/// Single source of truth for every user-facing branding value.
+///
+/// Change [appName] here to rebrand the UI. The platform display names
+/// (Android, iOS, macOS, Linux, Windows, MSIX) are kept in sync by running
+/// `python3 scripts/sync_branding.py`.
+class Branding {
+  const Branding._();
+
+  /// The name shown throughout the UI, notifications and system integrations.
+  static const String appName = 'Boss';
+
+  /// Lowercase identifier used for file names and protocols.
+  static const String appId = 'boss';
+
+  /// Brand name used before the rebrand. Kept only for data migration and
+  /// translation patching.
+  static const String legacyAppName = 'Namida';
+
+  /// Where "share logs" sends reports. Leave empty to use the system share
+  /// sheet instead of emailing the upstream maintainer.
+  static const String supportEmail = String.fromEnvironment(
+    'BOSS_SUPPORT_EMAIL',
+    defaultValue: '',
+  );
+
+  /// New on-disk folder name for fresh installs.
+  static const String storageFolderName = appName;
+
+  /// Legacy on-disk folder name. Existing installs keep using it so their
+  /// library, settings and backups remain readable after the rebrand.
+  static const String legacyStorageFolderName = legacyAppName;
+
+  /// Asset used as the home page wordmark. Upload `logo.png` to this path with
+  /// `scripts/logo_receiver.py` (or replace the file manually).
+  static const String wordmarkAsset = 'assets/logos/logo.png';
+
+  /// Text shown when [wordmarkAsset] is missing or cannot be decoded.
+  static const String wordmarkText = appName;
+
+  /// Word typed out by the animated splash screen.
+  static const String splashText = appName;
+  static const Duration splashCharacterDelay = Duration(milliseconds: 110);
+  static const Duration splashHoldDuration = Duration(milliseconds: 550);
+
+  /// Replaces the upstream brand name inside strings that come from the
+  /// translation files, so translated UI follows [appName] too.
+  static String localize(String text) => text.replaceAll(
+        RegExp('\\b${RegExp.escape(legacyAppName)}\\b', caseSensitive: false),
+        appName,
+      );
+
+  // ---- Kora checkout (replaces the upstream Buy Me a Coffee link) ----
+
+  /// Korapay publishable key. It is safe to ship in a client, but keep it out
+  /// of the repository and pass it at build time:
+  /// `flutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_...`
+  static const String koraPublicKey = String.fromEnvironment(
+    'KORA_PUBLIC_KEY',
+    defaultValue: '',
+  );
+  static const String koraTestPublicKey = String.fromEnvironment(
+    'KORA_TEST_PUBLIC_KEY',
+    defaultValue: '',
+  );
+
+  /// Reserved for server-side charge verification. Never send these to the
+  /// checkout webview or log them.
+  static const String koraSecretKey = String.fromEnvironment(
+    'KORA_SECRET_KEY',
+    defaultValue: '',
+  );
+  static const String koraTestSecretKey = String.fromEnvironment(
+    'KORA_TEST_SECRET_KEY',
+    defaultValue: '',
+  );
+
+  static const bool koraIsTestMode = bool.fromEnvironment(
+    'KORA_IS_TEST_MODE',
+    defaultValue: false,
+  );
+
+  static String get koraActivePublicKey => (koraIsTestMode ? koraTestPublicKey : koraPublicKey).trim();
+
+  static const String koraCheckoutScriptUrl = 'https://korablobstorage.blob.core.windows.net/modal-bucket/korapay-collections.min.js';
+  static const String koraCurrency = String.fromEnvironment(
+    'KORA_CURRENCY',
+    defaultValue: 'NGN',
+  );
+
+  static const String koraCustomerName = String.fromEnvironment(
+    'KORA_CUSTOMER_NAME',
+    defaultValue: 'Boss Supporter',
+  );
+  static const String koraCustomerEmail = String.fromEnvironment(
+    'KORA_CUSTOMER_EMAIL',
+    defaultValue: 'supporter@boss.app',
+  );
+
+  /// Preset "buy me a coffee" amounts, in [koraCurrency] major units.
+  static const List<int> koraSupportAmounts = [500, 1000, 2000, 5000, 10000];
+  static const int koraDefaultAmount = 1000;
+
+  static const String koraSupportTitle = 'Buy me a coffee';
+  static const String koraSupportSubtitle = 'Support $appName with a one-time payment.';
+  static const String koraSupportNarration = 'Support $appName';
+  static const String koraPoweredBy = 'Powered by Kora';
+
+  static const String koraContinue = 'Continue';
+  static const String koraClose = 'Close';
+  static const String koraTryAgain = 'Try again';
+  static const String koraThankYouTitle = 'Thank you!';
+  static const String koraThankYouMessage = 'Your support means a lot to $appName.';
+  static const String koraPendingTitle = 'Payment pending';
+  static const String koraPendingMessage = 'Your payment is being processed. You can close this screen once your bank confirms it.';
+  static const String koraUnavailableTitle = 'Checkout unavailable';
+  static const String koraUnavailableMessage = 'Please try again in a moment.';
+  static const String koraNotConfiguredTitle = 'Kora checkout not configured';
+  static const String koraNotConfiguredMessage =
+      'Add your Kora publishable key at build time:\n\nflutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_...\n\nUse KORA_TEST_PUBLIC_KEY with KORA_IS_TEST_MODE=true for test keys.';
+  static const String koraOpening = 'Opening secure checkout…';
+  static const String koraPayButton = 'Pay';
+  static const String koraCompleteInWindow = 'Complete the payment in the checkout window.';
+  static const String koraLoadFailed = 'Could not load the Kora checkout. Check your connection and try again.';
+
+  static bool get isKoraConfigured => koraActivePublicKey.length == 48;
+
+  // ---- In-app updates ----
+
+  /// GitHub repository that hosts this fork's releases. Leave empty to disable
+  /// the updater, so a rebranded build never offers the upstream app.
+  static const String updateRepoOwner = String.fromEnvironment(
+    'BOSS_UPDATE_REPO_OWNER',
+    defaultValue: '',
+  );
+  static const String updateRepoName = String.fromEnvironment(
+    'BOSS_UPDATE_REPO_NAME',
+    defaultValue: '',
+  );
+  static const String updateRepoBetaName = String.fromEnvironment(
+    'BOSS_UPDATE_REPO_BETA_NAME',
+    defaultValue: '',
+  );
+
+  static bool get hasUpdateRepo => updateRepoOwner.trim().isNotEmpty && updateRepoName.trim().isNotEmpty;
+}

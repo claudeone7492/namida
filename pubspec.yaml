@@ -312,7 +312,7 @@ hooks:
       windows: external/ffmpeg_build/ffmpegkit/bundle-namida-windows-x86_64-shared-lgpl.zip
 
 flutter_native_splash:
-  image: assets/namida_icon.png
+  image: assets/logos/logo.png
   color: "#fff5eb"
   color_dark: "#161212"
   android: true
@@ -321,7 +321,7 @@ flutter_native_splash:
   android_12:
     color: "#fff5eb"
     color_dark: "#161212"
-    image: assets/disposables/namida_icon_android12.png
+    image: assets/logos/logo.png
 
 flutter:
   generate: true
@@ -358,10 +358,10 @@ flutter:
         - asset: assets/fonts/LexendDeca/LexendDeca-Thin.ttf
 
 msix_config:
-  display_name: Namida
-  publisher_display_name: namidaco
+  display_name: Boss
+  publisher_display_name: Boss
   identity_name: com.msob7y.namida
-  logo_path: assets\namida_icon_monet.png
+  logo_path: assets/logos/logo.png
   capabilities: musicLibrary, videosLibrary, internetClient
   # certificate_path: .certificates\CERTIFICATE.pfx
   install_certificate: true
@@ -369,10 +369,10 @@ msix_config:
 
 inno_bundle:
   id: 94dba250-1e0f-11f0-846e-a101934a6b13
-  name: Namida
-  publisher: MSOB7Y
+  name: Boss
+  publisher: Boss
   installer_icon: windows/runner/resources/app_icon.ico
-  updates_url: https://github.com/namidaco/namida/releases
+  # updates_url: set this to your Boss releases page if you publish installers
   admin: auto
   firewall_rule: true # sync discovery (mdns udp 5353) & server (tcp 62310)
   file_extensions_associations:

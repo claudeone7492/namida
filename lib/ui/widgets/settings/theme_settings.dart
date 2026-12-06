@@ -7,6 +7,7 @@ import 'package:namida/class/lang.dart';
 import 'package:namida/controller/current_color.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -548,7 +549,7 @@ class _LanguageTile extends StatelessWidget {
                 CustomListTile(
                   icon: Broken.add_circle,
                   title: lang.addLanguage,
-                  subtitle: lang.addLanguageSubtitle,
+                  subtitle: Branding.localize(lang.addLanguageSubtitle),
                   onTap: () {
                     NamidaLinkUtils.openLink(AppSocial.TRANSLATION_REPO);
                   },

@@ -12,11 +12,11 @@ class _TrayManagerDesktop extends NamidaTrayManager with TrayListener {
     await trayManager.setIcon(iconPath, isTemplate: _isMenuBarItem);
     if (!_isMenuBarItem) {
       try {
-        await trayManager.setTitle('Namida');
+        await trayManager.setTitle(Branding.appName);
       } on MissingPluginException catch (_) {}
     }
     try {
-      await trayManager.setToolTip('Namida');
+      await trayManager.setToolTip(Branding.appName);
     } on MissingPluginException catch (_) {}
   }
 

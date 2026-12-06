@@ -27,6 +27,7 @@ import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/shortcuts_controller.dart';
 import 'package:namida/controller/time_ago_controller.dart';
 import 'package:namida/controller/version_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -217,7 +218,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                     const SizedBox(height: 4.0),
                     const NamidaText(
-                      "Namida",
+                      Branding.appName,
                       style: NText.large,
                     ),
                     if (currentVersionText != '')
@@ -307,7 +308,7 @@ class _AboutPageState extends State<AboutPage> {
                   builder: (context, isLoading) => NamidaAboutListTile(
                     icon: Broken.activity,
                     title: lang.changelog,
-                    subtitle: lang.changelogSubtitle,
+                    subtitle: Branding.localize(lang.changelogSubtitle),
                     trailing: isLoading ? const LoadingIndicator() : null,
                     onTap: () async {
                       _loadingChangelog.value = true;
@@ -338,7 +339,7 @@ class _AboutPageState extends State<AboutPage> {
                 NamidaAboutListTile(
                   icon: Broken.language_circle,
                   title: lang.addLanguage,
-                  subtitle: lang.addLanguageSubtitle,
+                  subtitle: Branding.localize(lang.addLanguageSubtitle),
                   link: AppSocial.TRANSLATION_REPO,
                 ),
               ],
@@ -347,42 +348,12 @@ class _AboutPageState extends State<AboutPage> {
           SettingsCard(
             icon: Broken.heart_circle,
             title: lang.donate,
-            subtitle: lang.donateSubtitle,
+            subtitle: Branding.localize(lang.donateSubtitle),
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => NamidaLinkUtils.openLink(AppSocial.DONATE_KOFI),
-                      child: CustomAnimatedSwitcher(
-                        duration: const Duration(milliseconds: kThemeAnimationDurationMS),
-                        child: context.isDarkMode
-                            ? Image.asset(
-                                'assets/logos/donate_kofi_dark.png',
-                                height: 48.0,
-                                key: const Key('donate_kofi_dark'),
-                              )
-                            : Image.asset(
-                                'assets/logos/donate_kofi_light.png',
-                                height: 48.0,
-                                key: const Key('donate_kofi_light'),
-                              ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8.0),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => NamidaLinkUtils.openLink(AppSocial.DONATE_BUY_ME_A_COFFEE),
-                      child: Image.asset(
-                        'assets/logos/donate_bmc.webp',
-                        height: 48.0,
-                      ),
-                    ),
-                  ),
-                ],
+              child: NamidaSupportButton(
+                title: lang.support,
+                closeDialog: false,
               ),
             ),
           ),
@@ -401,7 +372,7 @@ class _AboutPageState extends State<AboutPage> {
                 NamidaAboutListTile(
                   icon: Broken.archive_book,
                   title: lang.license,
-                  subtitle: lang.licenseSubtitle,
+                  subtitle: Branding.localize(lang.licenseSubtitle),
                   onTap: () {
                     showLicensePage(
                       context: context,
@@ -455,14 +426,18 @@ class _AboutPageState extends State<AboutPage> {
                   trailing: NamidaIconButton(
                     iconColor: NColors.defaultIcon(),
                     icon: Broken.direct_send,
-                    tooltip: () => AppSocial.EMAIL,
+                    tooltip: () => Branding.supportEmail.isNotEmpty ? Branding.supportEmail : lang.shareLogs,
                     onPressed: () async {
                       final attachments = await AppPaths.getAllExistingLogsAndSettingsAsZip();
+                      if (Branding.supportEmail.isEmpty) {
+                        await NamidaUtils.shareFiles(attachments);
+                        return;
+                      }
                       try {
                         final mailOptions = MailOptions(
                           body: 'pls look at this report im beggin u pls solve my issue pls i wa-',
-                          subject: 'Namida Logs Report',
-                          recipients: [AppSocial.EMAIL],
+                          subject: '${Branding.appName} Logs Report',
+                          recipients: [Branding.supportEmail],
                           attachments: attachments,
                         );
                         await FlutterMailer.send(mailOptions);
@@ -1065,7 +1040,7 @@ class _AboutAsset {
       final response = await NamidaHttp.getBytes(
         url,
         settings: proxySettings,
-        headers: const HttpHeaders.rawMap({'User-Agent': 'Namida'}),
+        headers: const HttpHeaders.rawMap({'User-Agent': Branding.appName}),
       );
       final bytes = response.body;
       if (bytes.isEmpty) return null;

@@ -1,5 +1,7 @@
 package com.msob7y.namida.glance
 
+import com.msob7y.namida.R
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -372,7 +374,7 @@ class SchwarzConfigActivity : Activity() {
         null
       }
     return WidgetPayload(
-      title = live?.title?.takeIf { it.isNotBlank() } ?: "Namida",
+      title = live?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name),
       subtitle = live?.subtitle?.takeIf { it.isNotBlank() } ?: "Artist • Album",
       isPlaying = live?.isPlaying ?: false,
       isFav = live?.isFav ?: true,

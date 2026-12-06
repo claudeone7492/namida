@@ -139,7 +139,7 @@ class _CustomMPRISService extends MPRISService {
   _CustomMPRISService()
     : super(
         "namida",
-        identity: "Namida",
+        identity: Branding.appName,
         desktopEntry: NamidaPlatformBuilder.linuxAppId,
         emitSeekedSignal: true,
         canControl: true,

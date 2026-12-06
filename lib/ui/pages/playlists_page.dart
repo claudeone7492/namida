@@ -24,6 +24,7 @@ import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/search_sort_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/smart_playlists/smart_playlists_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -162,7 +163,7 @@ class _PlaylistsPageState extends State<PlaylistsPage> with TickerProviderStateM
             CustomListTile(
               icon: Broken.import_1,
               title: lang.import,
-              subtitle: lang.playlistsImportM3uNative,
+              subtitle: Branding.localize(lang.playlistsImportM3uNative),
               trailing: NamidaIconButton(
                 tooltip: () => lang.folder,
                 icon: Broken.folder_2,

@@ -7,6 +7,7 @@ import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/sync_manager/sync_manager.dart';
 import 'package:namida/controller/vibrator_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -1646,7 +1647,7 @@ class _BlockedDevicesTile extends StatelessWidget {
 
 void _showConnectErrorSnack(Object error) {
   final isTimeout = SyncUtils.isConnectTimeout(error);
-  final message = isTimeout ? '${lang.otherDeviceDidNotAnswerItsFirewallMightBeBlockingNamida}\n$error' : '$error';
+  final message = isTimeout ? '${Branding.localize(lang.otherDeviceDidNotAnswerItsFirewallMightBeBlockingNamida)}\n$error' : '$error';
   snackyy(
     title: lang.error,
     message: message,

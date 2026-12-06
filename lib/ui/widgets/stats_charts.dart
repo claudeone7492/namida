@@ -14,6 +14,7 @@ import 'package:intl/intl.dart';
 import 'package:namida/class/file_parts.dart';
 import 'package:namida/controller/current_color.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/icon_fonts/broken_icons.dart';
@@ -190,7 +191,7 @@ class StatsWatermark extends StatelessWidget {
         ),
         const SizedBox(width: 6.0),
         Text(
-          'Namida',
+          Branding.appName,
           style: style.copyWith(fontSize: 13.0, fontWeight: FontWeight.w700, color: color),
         ),
       ],

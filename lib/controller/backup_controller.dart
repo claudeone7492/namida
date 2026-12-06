@@ -28,6 +28,7 @@ import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/smart_playlists/smart_playlists_controller.dart';
 import 'package:namida/controller/sync_manager/sync_manager.dart';
 import 'package:namida/controller/video_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/translations/language.dart';
@@ -159,7 +160,8 @@ class BackupController {
   }
 
   /// [filenamePrefix] other than the default keeps the file out of auto backup/restore lookups.
-  Future<File?> createBackupFile(List<String> backupItemsPaths, {String filenamePrefix = 'Namida Backup', String fileSuffix = ''}) async {
+  Future<File?> createBackupFile(List<String> backupItemsPaths, {String? filenamePrefix, String fileSuffix = ''}) async {
+    filenamePrefix ??= '${Branding.appName} Backup';
     if (isCreatingBackup.value || isRestoringBackup.value) {
       snackyy(title: lang.note, message: lang.anotherProcessIsRunning);
       return null;
@@ -290,11 +292,13 @@ class BackupController {
     } catch (_) {}
   }
 
-  static const _kBackupFilenamePrefix = 'Namida Backup - ';
+  static final _kBackupFilenamePrefix = '${Branding.appName} Backup - ';
+  static const _kLegacyBackupFilenamePrefix = 'Namida Backup - ';
   static const _kPartialBackupSuffix = '.part';
   static const _kStagingDirName = 'TEMP_BACKUP';
 
-  static bool _isBackupFilename(String filename) => filename.startsWith(_kBackupFilenamePrefix) && filename.endsWith('.zip');
+  static bool _isBackupFilename(String filename) =>
+      (filename.startsWith(_kBackupFilenamePrefix) || filename.startsWith(_kLegacyBackupFilenamePrefix)) && filename.endsWith('.zip');
 
   static List<File> _getBackupFilesSortedSync(String dirPath) {
     final dir = Directory(dirPath);
@@ -346,7 +350,7 @@ class BackupController {
     for (var pf in possibleFiles) {
       if (pf is File) {
         final filename = pf.path.getFilename;
-        if (filename.startsWith(_kBackupFilenamePrefix) && filename.endsWith(" - auto.zip")) {
+        if ((filename.startsWith(_kBackupFilenamePrefix) || filename.startsWith(_kLegacyBackupFilenamePrefix)) && filename.endsWith(" - auto.zip")) {
           try {
             statsLookup[pf.path] = pf.statSync();
           } catch (_) {}

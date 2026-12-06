@@ -31,6 +31,7 @@ import 'package:namida/controller/sync_manager/sync_manager.dart';
 import 'package:namida/controller/vibrator_controller.dart';
 import 'package:namida/controller/video_controller.dart';
 import 'package:namida/controller/wakelock_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -280,8 +281,8 @@ class Player {
         builder: () => _MediaSessionAudioHandler(handler),
         config: const AudioServiceConfig(
           androidNotificationChannelId: 'com.msob7y.namida',
-          androidNotificationChannelName: 'Namida',
-          androidNotificationChannelDescription: 'Namida Media Notification',
+          androidNotificationChannelName: Branding.appName,
+          androidNotificationChannelDescription: '${Branding.appName} Media Notification',
           androidNotificationIcon: 'drawable/ic_stat_musicnote',
           artDownscaleWidth: 1024,
           artDownscaleHeight: 1024,

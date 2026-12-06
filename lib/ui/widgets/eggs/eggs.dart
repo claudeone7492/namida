@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 
 import 'package:namida/class/eggs_data.dart';
 import 'package:namida/controller/eggs_controller.dart';
+import 'package:namida/controller/kora_checkout_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/vibrator_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -190,9 +192,9 @@ class _UwuDialogState extends State<UwuDialog> with TickerProviderStateMixin {
                     ),
                     NamidaButton(
                       text: lang.support.toUpperCase(),
-                      onTap: () {
-                        NamidaNavigator.inst.closeDialog();
-                        NamidaLinkUtils.openLink(AppSocial.DONATE_BUY_ME_A_COFFEE);
+                      onTap: () async {
+                        await NamidaNavigator.inst.closeDialog();
+                        await KoraCheckout.start();
                       },
                     ),
                   ],
@@ -235,8 +237,8 @@ class _UwuDialogState extends State<UwuDialog> with TickerProviderStateMixin {
                   'a- ano...',
                 ),
               ),
-              const Text(
-                'this one is actually supposed to be for supporters, if you don\'t mind u can support namida and get the power to unleash this cool feature',
+              Text(
+                'this one is actually supposed to be for supporters, if you don\'t mind u can support ${Branding.appName} and get the power to unleash this cool feature',
               ),
               TapDetector(
                 onTap: _openNoSupportDialogs,
@@ -583,20 +585,20 @@ extension _NamidaEggText on NamidaEgg {
     NamidaEgg.dizzy => 'kurukuru.. kurukuru...',
     NamidaEgg.secretWord => 'the settings search knows a few cute words',
     NamidaEgg.tsundere => 'she says no, but maybe ask again... and again',
-    NamidaEgg.newYear => 'spend new year\'s eve with namida, watch the top bar',
-    NamidaEgg.birthday => 'namida was born on a cold january day',
-    NamidaEgg.anniversary => 'namida grew up one october',
+    NamidaEgg.newYear => 'spend new year\'s eve with ${Branding.appName}, watch the top bar',
+    NamidaEgg.birthday => '${Branding.appName} was born on a cold january day',
+    NamidaEgg.anniversary => '${Branding.appName} grew up one october',
     NamidaEgg.economy => 'buy, sell, buy, sell... keep trading until the market notices',
     NamidaEgg.nightOwl => '3am and still listening? go to sleep',
     NamidaEgg.veteran => 'a whole year of memories in your history',
     NamidaEgg.chipmunk => 'what if the song inhaled helium',
     NamidaEgg.broke => 'spend ur whole egg wealth and join the broke',
     NamidaEgg.hoarder => 'save the eggs like there is no tomorrow',
-    NamidaEgg.tears => 'namida is tears, listen to tears',
+    NamidaEgg.tears => '${Branding.appName} is tears, listen to tears',
     NamidaEgg.creep => 'staring at the eggs for a whole minute... creepy',
     NamidaEgg.lucky => 'sometimes she just feels generous',
-    NamidaEgg.goodnight => 'fall asleep to namida, she\'ll turn the music off for u',
-    NamidaEgg.twins => 'introduce namida to her other sync twin',
+    NamidaEgg.goodnight => 'fall asleep to ${Branding.appName}, she\'ll turn the music off for u',
+    NamidaEgg.twins => 'introduce ${Branding.appName} to her other sync twin',
     NamidaEgg.deathLoop => 'playlist in a playlist in a playlist in a pl-',
     NamidaEgg.sixSeven => 'six seven',
     NamidaEgg.colorful => 'find all.. and by all we mean all',

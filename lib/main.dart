@@ -69,6 +69,7 @@ import 'package:namida/controller/version_controller.dart';
 import 'package:namida/controller/video_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
 import 'package:namida/controller/window_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -88,6 +89,7 @@ import 'package:namida/ui/dialogs/general_popup_dialog.dart';
 import 'package:namida/ui/pages/onboarding.dart';
 import 'package:namida/ui/pages/party_page.dart';
 import 'package:namida/ui/widgets/animated_widgets.dart';
+import 'package:namida/ui/widgets/brand_splash_screen.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/effects/effects.dart';
 import 'package:namida/ui/widgets/library/track_tile.dart';
@@ -228,10 +230,11 @@ Future<bool> _mainAppInitialization() async {
       if (fallback != null) paths.add(fallback);
     }
     kStoragePaths.addAll(paths);
-    AppDirs.INTERNAL_STORAGE = FileParts.joinPath(
-      isWindowsPortable ? AppDirs.ROOT_DIR : paths[0],
-      'Namida',
-    );
+    final storageRoot = isWindowsPortable ? AppDirs.ROOT_DIR : paths[0];
+    final legacyStorage = Directory(FileParts.joinPath(storageRoot, Branding.legacyStorageFolderName));
+    AppDirs.INTERNAL_STORAGE = legacyStorage.existsSync()
+        ? legacyStorage.path
+        : FileParts.joinPath(storageRoot, Branding.storageFolderName);
 
     _initErrorInterpreters();
     _cleanOldLogsSync.thready((dirPath: AppDirs.LOGS_DIRECTORY, currentSuffix: AppPaths.getLogsSuffix()));
@@ -682,6 +685,7 @@ class _NamidaState extends State<Namida> {
   );
 
   bool? _shouldShowOnBoarding;
+  bool _showSplash = false;
 
   static const _timeAwareRecheckInterval = Duration(hours: 24);
   late DateTime _lastTimeAwareRecheck;
@@ -695,9 +699,13 @@ class _NamidaState extends State<Namida> {
 
   Future<void> _initStuff() async {
     final shouldShowOnBoarding = await _mainAppInitialization();
-    setState(() => _shouldShowOnBoarding = shouldShowOnBoarding);
+    setState(() {
+      _shouldShowOnBoarding = shouldShowOnBoarding;
+      _showSplash = true;
+    });
 
-    FlutterNativeSplash.remove();
+    // -- keep the native splash until the Flutter splash has painted its first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => FlutterNativeSplash.remove());
 
     final windowController = WindowController.instance;
     if (windowController != null) {
@@ -763,6 +771,14 @@ class _NamidaState extends State<Namida> {
     final shouldShowOnBoarding = _shouldShowOnBoarding;
     if (shouldShowOnBoarding == null) return const SizedBox();
 
+    if (_showSplash) {
+      return BrandSplashScreen(
+        onCompleted: () {
+          if (mounted) setState(() => _showSplash = false);
+        },
+      );
+    }
+
     final shouldAddEdgeAbsorbers = Namida.shouldAddEdgeAbsorbers;
     final mainPageWrapper = shouldShowOnBoarding ? const FirstRunConfigureScreen() : const MainPageWrapper();
     Widget finalApp = Directionality(
@@ -787,7 +803,7 @@ class _NamidaState extends State<Namida> {
                       key: const Key('namida_app'),
                       debugShowCheckedModeBanner: false,
                       navigatorKey: namida.rootNavigatorKey,
-                      title: 'Namida',
+                      title: Branding.appName,
                       shortcuts: ShortcutsController.instance?.appShortcuts,
                       actions: ShortcutsController.instance?.appActions,
                       // restorationScopeId: 'Namida',

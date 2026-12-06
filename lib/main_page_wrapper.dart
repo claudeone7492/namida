@@ -16,6 +16,7 @@ import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/shortcuts_controller.dart';
 import 'package:namida/controller/window_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -617,7 +618,7 @@ class NamidaDesktopAppBarState extends State<NamidaDesktopAppBar> with WindowLis
 
   @override
   Widget build(BuildContext context) {
-    const title = 'Namida';
+    const title = Branding.appName;
     final height = WindowController.instance?.windowTitleBarHeightIfActive;
 
     final appBarTheme = AppBarTheme.of(context);

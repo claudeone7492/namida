@@ -41,7 +41,7 @@ class NamidaQuickSettingsTile : TileService() {
     val newState = if (isPlaying) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
     val newIcon =
       if (isPlaying) com.ryanheise.audioservice.R.drawable.audio_service_pause else com.ryanheise.audioservice.R.drawable.audio_service_play_arrow
-    val defaultLabel = "Namida" // its alr in manifest but whatever
+    val defaultLabel = applicationContext.getString(R.string.app_name)
     val newAction = if (isPlaying) "Pause" else "Play"
     qsTile?.apply {
       state = newState

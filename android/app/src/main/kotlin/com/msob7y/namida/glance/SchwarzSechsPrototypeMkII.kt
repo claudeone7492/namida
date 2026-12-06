@@ -61,6 +61,7 @@ import androidx.palette.graphics.Palette
 import com.msob7y.namida.NamidaConstants
 import com.msob7y.namida.NamidaMainActivity
 import com.msob7y.namida.getAudioServiceInstance
+import androidx.glance.LocalContext
 import com.msob7y.namida.R
 
 // rewrite by claude
@@ -387,7 +388,7 @@ private fun Titles(
 ) {
   if (config.showTitle) {
     Text(
-      payload.title.ifBlank { "Namida" },
+      payload.title.ifBlank { LocalContext.current.getString(R.string.app_name) },
       style =
         TextStyle(
           fontSize = titleSize.sp,

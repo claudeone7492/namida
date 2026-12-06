@@ -66,7 +66,7 @@ class _NamidaStorageIOS extends NamidaStorage {
     final roots = _displayRoots;
     if (roots == null) return path;
     final documentsPath = roots.documentsPath;
-    if (path.startsWith(documentsPath)) return 'Namida${path.substring(documentsPath.length)}';
+    if (path.startsWith(documentsPath)) return '${Branding.appName}${path.substring(documentsPath.length)}';
     final containerPath = roots.containerPath;
     if (path.startsWith(containerPath)) return '~${path.substring(containerPath.length)}';
     return path;

@@ -27,6 +27,7 @@ import 'package:namida/controller/player_controller.dart';
 import 'package:namida/controller/playlist_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/sync_manager/sync_manager.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/icon_fonts/broken_icons.dart';
@@ -506,7 +507,7 @@ class PartyController implements PartyConnectionListener, PartyHostDelegate, Par
 
   static String _displayName(String name) {
     name = name.trim();
-    if (name.isEmpty) return 'Namida';
+    if (name.isEmpty) return Branding.appName;
     return _cappedText(name, 32);
   }
 
@@ -1317,7 +1318,7 @@ class _RoomCloser implements PartyConnectionListener {
     final connection = PartyConnection(
       roomUri: wsUri,
       partyVersion: kPartyVersion,
-      name: 'namida',
+      name: Branding.appName,
       deviceId: await SyncUtils.currentDeviceId,
       listener: this,
       token: token,

@@ -14,7 +14,7 @@ if ($isAllowed) { 'allowed' } else { 'blocked' }
   static const _kAllowScript = r'''
 $exe = '{exe}'
 Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Get-NetFirewallRule | Where-Object Direction -eq 'Inbound' | Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName 'Namida' -Direction Inbound -Program $exe -Action Allow -Profile Any | Out-Null
+New-NetFirewallRule -DisplayName '{appName}' -Direction Inbound -Program $exe -Action Allow -Profile Any | Out-Null
 ''';
 
   static const _kElevateScript = r'''
@@ -40,7 +40,7 @@ try { Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentLi
 
   /// replaces namida's inbound rules with one allowing it, behind a uac prompt.
   static Future<void> allow() async {
-    final allowScript = _kAllowScript.replaceFirst('{exe}', _exePath);
+    final allowScript = _kAllowScript.replaceFirst('{exe}', _exePath).replaceFirst('{appName}', Branding.appName);
     final encodedAllowScript = SyncUtils._encodePowershell(allowScript);
     final elevateScript = _kElevateScript.replaceFirst('{script}', encodedAllowScript);
     await SyncUtils._runPowershell(elevateScript, timeout: const Duration(minutes: 2));

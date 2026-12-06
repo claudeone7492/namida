@@ -12,7 +12,7 @@ class _DiscordGatewayTransport extends _DiscordPresenceTransport {
   String get iconAsset => _kIconAssetId;
 
   static const _kGatewayUrl = 'wss://gateway.discord.gg/?v=10&encoding=json';
-  static const _kAppName = 'Namida';
+  static const _kAppName = Branding.appName;
   static const _kIdleDisconnectDelay = Duration(minutes: 5);
   static const _kReconnectBaseDelaySeconds = 5;
   static const _kReconnectMaxShift = 6;

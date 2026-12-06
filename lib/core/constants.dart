@@ -27,6 +27,7 @@ import 'package:namida/class/file_parts.dart';
 import 'package:namida/class/route.dart';
 import 'package:namida/class/track.dart';
 import 'package:namida/class/version_wrapper.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/controller/clipboard_controller.dart';
 import 'package:namida/controller/connectivity.dart';
 import 'package:namida/controller/current_color.dart';
@@ -1383,16 +1384,18 @@ class AppDirs {
 }
 
 class AppSocial {
-  static const DONATE_KOFI = 'https://ko-fi.com/namidaco';
-  static const DONATE_BUY_ME_A_COFFEE = 'https://www.buymeacoffee.com/namidaco';
   static const DONATE_PATREON = 'https://www.patreon.com/namidaco';
   static const PATREON_BENEFITS_POST = 'https://www.patreon.com/namidaco/posts/namida-yt-112913142';
-  static const GITHUB = 'https://github.com/namidaco/namida';
-  static const GITHUB_SNAPSHOTS = 'https://github.com/namidaco/namida-snapshots';
-  static const GITHUB_ISSUES = '$GITHUB/issues';
-  static const GITHUB_RELEASES = '$GITHUB/releases/';
-  static const GITHUB_RELEASES_BETA = '$GITHUB_SNAPSHOTS/releases/';
-  static const EMAIL = 'namida.coo@gmail.com';
+  static String get GITHUB => Branding.hasUpdateRepo
+      ? 'https://github.com/${Branding.updateRepoOwner}/${Branding.updateRepoName}'
+      : 'https://github.com/namidaco/namida';
+  static String get GITHUB_SNAPSHOTS => Branding.updateRepoBetaName.isNotEmpty
+      ? 'https://github.com/${Branding.updateRepoOwner}/${Branding.updateRepoBetaName}'
+      : '$GITHUB-snapshots';
+  static String get GITHUB_ISSUES => '$GITHUB/issues';
+  static String get GITHUB_RELEASES => '$GITHUB/releases/';
+  static String get GITHUB_RELEASES_BETA => '$GITHUB_SNAPSHOTS/releases/';
+  static const EMAIL = Branding.supportEmail;
   static const TRANSLATION_REPO = 'https://github.com/namidaco/namida-translations';
 
   static const YOUTUBE_TAKEOUT = 'https://takeout.google.com/takeout/custom/youtube';

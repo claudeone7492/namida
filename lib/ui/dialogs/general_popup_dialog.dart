@@ -30,6 +30,7 @@ import 'package:namida/controller/playlist_controller.dart';
 import 'package:namida/controller/selected_tracks_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/smart_playlists/smart_playlists_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -1141,7 +1142,7 @@ Future<void> showGeneralPopupDialog(
                                       hasNoTracks
                                           ? lang.noTracksFound
                                           : tracksExisting.isEmpty
-                                          ? "${lang.trackNotFound}.\n${lang.promptToChangeTrackPath}"
+                                          ? "${lang.trackNotFound}.\n${Branding.localize(lang.promptToChangeTrackPath)}"
                                           : "${lang.errorPlayingTrack}.\n${errorPlayingTrack.toString()}",
                                       style: NText.medium,
                                     ),

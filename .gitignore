@@ -77,3 +77,8 @@ scripts/bundle_output*
 assets/docs.tar.xz
 lib/core/translations/arb/*
 docs_internal/*
+
+# Local Kora credentials (never commit)
+dart_defines.json
+dart_defines.*.json
+!dart_defines.example.json

@@ -59,6 +59,7 @@ import 'package:namida/controller/vibrator_controller.dart';
 import 'package:namida/controller/video_controller.dart';
 import 'package:namida/controller/wakelock_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -557,9 +558,9 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
       try {
         String? title = mediaItem.value?.displayTitle ?? mediaItem.value?.title;
         if (title == null || title.isEmpty) {
-          title = 'Namida';
+          title = Branding.appName;
         } else {
-          title = '$title • Namida';
+          title = '$title • ${Branding.appName}';
         }
         await Future.wait([
           WindowsTaskbar.setWindowTitle(title).ignoreError(),

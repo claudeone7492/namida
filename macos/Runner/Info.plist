@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Namida</string>
+	<string>Boss</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -113,7 +113,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Namida finds and syncs with your other devices, and joins listening parties on your local network.</string>
+	<string>Finds and syncs with your other devices, and joins listening parties on your local network.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

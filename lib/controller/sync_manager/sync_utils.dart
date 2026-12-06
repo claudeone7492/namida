@@ -49,7 +49,7 @@ class SyncUtils {
   }
 
   static String _createServiceName({required String deviceName}) {
-    return 'Namida - ${Platform.operatingSystem} - ${Platform.operatingSystemVersion}';
+    return '${Branding.appName} - ${Platform.operatingSystem} - ${Platform.operatingSystemVersion}';
   }
 
   static Future<T?> _extractInfoFromDevice<T>({

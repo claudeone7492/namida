@@ -1,6 +1,6 @@
 <link rel="stylesheet" href="styles.css" />
 
-# <div style="margin-right: 18px; margin-top: 18px; display:flex; vertical-align: middle; align-items: center; max-width: 100%;"><img src="assets/namida_icon.png" width="82" style="margin-right: 18px;">Namida</div>
+# <div style="margin-right: 18px; margin-top: 18px; display:flex; vertical-align: middle; align-items: center; max-width: 100%;"><img src="assets/logos/logo.png" width="82" style="margin-right: 18px;">Boss</div>
 
 A Beautiful and Feature-rich Music & Video Player with YouTube Support, Built in Flutter
 
@@ -53,7 +53,7 @@ The features section below mentions main things only, so visit the [docs](https:
 - [Translate & Contribute](#translate--contribute)
 - [Community](#community)
   - [Companion Apps](#companion-apps)
-- [Donate](#donate)
+- [Support](#support)
 - [Special Thanks](#special-thanks)
 - [LICENSE](#license)
 
@@ -123,7 +123,7 @@ Everything you might expect from a music player, in addition to the following:
 <details open>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/video_integration_dark.svg"><img src="./some%20stuff/summaries/video_integration_light.svg" width="303" align="absmiddle" alt="Video Integration"></picture></summary>
 
-- For Local Library, Namida is capable of playing videos related to the music, Video can be found either locally or fetched from youtube<br>
+- For Local Library, Boss is capable of playing videos related to the music, Video can be found either locally or fetched from youtube<br>
   <a href="https://docs.namida.app/guides/medium/#link-local-video"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/video_local_dark.svg"><img src="./some%20stuff/summaries/video_local_light.svg" width="149" align="absmiddle" alt="How locally?"></picture></a>
   <a href="https://docs.namida.app/guides/medium/#link-yt-video"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/video_youtube_dark.svg"><img src="./some%20stuff/summaries/video_youtube_light.svg" width="158" align="absmiddle" alt="How youtube?"></picture></a>
 - Since v4.0.0, full video library indexing & playback is supported, videos can now be played independently, as well as dedicated videos folder view.
@@ -398,14 +398,35 @@ Come hang out with us for updates, tips, ideas or just to chat（。＾▽＾）
 
 </details>
 
-# Donate
+# Rebranding
 
-Donationsss really helps with improving namida and showing appreciation (tho i alr enjoy working on it hehe, donate to keep me alive and support teto)
+`lib/core/branding.dart` is the single source of truth for the app name, wordmark, splash and Kora checkout copy. After changing `Branding.appName`, run:
 
-<a href="https://www.buymeacoffee.com/namidaco"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/donate_bmc_dark.svg"><img src="./some%20stuff/summaries/donate_bmc_light.svg" width="201" align="absmiddle" alt="Buy me a coffee"></picture></a>
-<a href="https://ko-fi.com/namidaco"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/donate_kofi_dark.svg"><img src="./some%20stuff/summaries/donate_kofi_light.svg" width="201" align="absmiddle" alt="Ko-fi"></picture></a>
+```bash
+python3 scripts/rebrand_translations.py
+python3 scripts/sync_branding.py
+```
+
+The first script patches the `external/language` translation submodule. The second updates the Android, iOS, macOS, Linux, Windows and installer display names.
+
+# Support
+
+Support Boss development from inside the app: open **About → Support**. The checkout is handled securely by Korapay.
 
 > Bitcoin/ETH/USDT (BEP20): `0x95b2834c84def92860df773d8b3d80d4c296d748`
+
+## Korapay configuration
+
+Keys are read at build time with `--dart-define` and are never committed. Copy `dart_defines.example.json` to `dart_defines.json`, fill in the 48-character keys, then build:
+
+```bash
+flutter build apk --dart-define-from-file=dart_defines.json
+```
+
+- Live: `KORA_PUBLIC_KEY` and `KORA_SECRET_KEY`.
+- Test: `KORA_TEST_PUBLIC_KEY`, `KORA_TEST_SECRET_KEY` and `KORA_IS_TEST_MODE=true`.
+
+The in-app checkout only uses the publishable key. The secret key is reserved for server-side charge verification and is never sent to the checkout webview.
 
 # Special Thanks
 
