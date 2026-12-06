@@ -30,7 +30,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('first run consent, YouTube search and playback', (tester) async {
-    app.main(const []);
+    app.runAppForIntegrationTest();
     await pumpFor(tester, const Duration(seconds: 12));
 
     // First run: the only way forward is the arrow in the configure card.
