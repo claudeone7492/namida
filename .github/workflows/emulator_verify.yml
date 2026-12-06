@@ -42,6 +42,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Create a debug keystore for the CI build
+        run: |
+          keytool -genkeypair -v -keystore android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          printf 'storePassword=android\nkeyPassword=android\nkeyAlias=androiddebugkey\nstoreFile=../debug.keystore\n' > android/key.properties
+
       - name: Build the test APK and expose the main activity
         env:
           PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}
@@ -62,10 +67,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
-            adb shell pm grant com.msob7y.namida android.permission.READ_MEDIA_AUDIO || true
-            adb shell pm grant com.msob7y.namida android.permission.READ_MEDIA_VIDEO || true
-            adb shell pm grant com.msob7y.namida android.permission.READ_MEDIA_IMAGES || true
-            adb shell pm grant com.msob7y.namida android.permission.POST_NOTIFICATIONS || true
+            adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_AUDIO || true
+            adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_VIDEO || true
+            adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_IMAGES || true
+            adb shell pm grant com.msob7y.namida.debug android.permission.POST_NOTIFICATIONS || true
             flutter test integration_test/app_test.dart -d emulator-5554
             adb exec-out screencap -p > emulator-final.png
 
