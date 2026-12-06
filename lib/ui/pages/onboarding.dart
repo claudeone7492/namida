@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:namida/base/setting_subpage_provider.dart';
 import 'package:namida/class/route.dart';
 import 'package:namida/controller/backup_controller.dart';
+import 'package:namida/controller/boss_notifications_controller.dart';
 import 'package:namida/controller/indexer_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/platform/permission_manager/permission_manager.dart';
@@ -71,6 +72,7 @@ class _FirstRunConfigureScreenState extends State<FirstRunConfigureScreen> {
       final rootContext = namida.rootNavigatorKey.currentContext;
       if (rootContext != null) await maybeShowCookiesConsent(rootContext);
       Indexer.inst.prepareTracksFile();
+      unawaited(BossNotificationsService.inst.initialize());
       await QueueController.inst.prepareLatestQueueAndLatestPlayedForSourceAsync();
     });
   }

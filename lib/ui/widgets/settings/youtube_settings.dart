@@ -10,6 +10,7 @@ import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/platform/namida_channel/namida_channel.dart';
 import 'package:namida/controller/player_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/core/extensions.dart';
@@ -299,6 +300,12 @@ class YoutubeSettings extends SettingSubpageProvider {
         icon: Broken.notification_bing,
         title: () => '${lang.downloads} -> ${lang.notifications}',
         aliases: () => [lang.notifications, lang.downloads],
+      ),
+      SettingToggle(
+        settings.dailyBossNotifications,
+        leading: const Icon(Broken.notification_bing),
+        title: () => '${lang.daily} ${lang.notifications}',
+        subtitle: () => Branding.featuredArtistDisplayName,
       ),
     ],
     [

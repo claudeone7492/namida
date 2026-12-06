@@ -37,6 +37,55 @@ class Branding {
   /// Text shown when [wordmarkAsset] is missing or cannot be decoded.
   static const String wordmarkText = appName;
 
+  // ---- Daily featured artist notifications ----
+
+  /// The only artist spelling that qualifies as the featured artist. The
+  /// trailing `s` is significant: `bossblingz` is a different artist.
+  static const String featuredArtistName = 'bossblingzs';
+
+  /// The spelling that must never match [featuredArtistName].
+  static const String excludedArtistName = 'bossblingz';
+
+  static const String featuredArtistDisplayName = 'Bossblingzs';
+
+  /// Public YouTube channels that publish Bossblingzs music. Videos are still
+  /// filtered by title so unrelated uploads on the same channel are ignored.
+  static const List<String> featuredArtistYoutubeChannelIds = [
+    'UCa34FNgMbfPGClUcceLdzoQ', // Boss-Beatz
+  ];
+
+  static const String youtubeChannelFeedUrl =
+      'https://www.youtube.com/feeds/videos.xml?channel_id=';
+
+  /// Used when the channel feed is unavailable and the user has no local copy.
+  static const List<({String id, String title})> featuredArtistFallbackVideos = [
+    (id: 'yWytkucwfsw', title: 'Incase you didn\'t know Remix (cover) by Bossblingzs'),
+    (id: 'T7ftMMIsjtk', title: 'BossblingZs-Locked Up Lyrics Video'),
+    (id: 'vNZffEYkZ5Y', title: 'BossblingZs - What Should I Do'),
+    (id: 'WER4bccwXEs', title: 'BossblingZs - Simmer Down'),
+    (id: '9gqRJgC9qCo', title: r'BossblingZs - $ee ¥ou ¥gain'),
+  ];
+
+  /// Six daily slots in the featured artist timezone. The first and last slots
+  /// are Bossblingzs-only; the four middle slots are personalised picks.
+  static const List<(int hour, int minute)> dailyNotificationSlots = [
+    (4, 0),
+    (8, 45),
+    (12, 30),
+    (14, 15),
+    (16, 20),
+    (20, 45),
+  ];
+
+  static const String dailyNotificationTimezone = 'Europe/Berlin';
+  static const String dailyNotificationChannelId = 'boss_daily';
+  static const String dailyNotificationChannelName = 'Boss daily';
+  static const String dailyNotificationChannelDescription =
+      'Six daily music picks, including Bossblingzs at the start and end of the day.';
+  static const String dailyNotificationPayloadPrefix = 'boss_daily:';
+  static const int dailyNotificationFirstId = 4200;
+  static const int dailyNotificationDaysAhead = 7;
+
   /// Replaces the upstream brand name inside strings that come from the
   /// translation files, so translated UI follows [appName] too.
   static String localize(String text) => text.replaceAll(

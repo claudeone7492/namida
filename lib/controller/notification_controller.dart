@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'package:namida/controller/json_to_history_parser.dart';
 import 'package:namida/controller/platform/base.dart';
@@ -28,6 +30,12 @@ class NotificationManager {
 
   static final _flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
+  /// Set by the daily notification service so this controller stays free of
+  /// feature imports while still receiving notification taps.
+  static void Function(String payload)? onBossNotificationTap;
+
+  static bool _didInitTimezones = false;
+
   static const _historyImportID = 1;
   static const _historyImportPayload = 'history_import';
   static const _historyImportChannelName = 'History Import';
@@ -49,6 +57,10 @@ class NotificationManager {
   );
 
   static Future<bool?> init() {
+    if (!_didInitTimezones) {
+      _didInitTimezones = true;
+      tzdata.initializeTimeZones();
+    }
     final didInit = _flutterLocalNotificationsPlugin.initialize(
       settings: InitializationSettings(
         android: const AndroidInitializationSettings('ic_stat_musicnote'),
@@ -276,8 +288,70 @@ class NotificationManager {
   }
 
   static void _onDidReceiveLocalNotification(NotificationResponse details) async {
-    if (details.payload == _historyImportPayload) {
+    final payload = details.payload;
+    if (payload != null && payload.startsWith(Branding.dailyNotificationPayloadPrefix)) {
+      onBossNotificationTap?.call(payload);
+      return;
+    }
+    if (payload == _historyImportPayload) {
       JsonToHistoryParser.inst.showParsingProgressDialog();
+    }
+  }
+
+  /// Payload that launched the app, if it was opened by a daily notification.
+  static Future<String?> takeInitialBossPayload() async {
+    try {
+      final details = await _flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
+      final payload = details?.notificationResponse?.payload;
+      if (payload != null && payload.startsWith(Branding.dailyNotificationPayloadPrefix)) return payload;
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> scheduleBossDailyNotification({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime date,
+    required String payload,
+  }) async {
+    final location = tz.getLocation(Branding.dailyNotificationTimezone);
+    final scheduledDate = tz.TZDateTime(
+      location,
+      date.year,
+      date.month,
+      date.day,
+      date.hour,
+      date.minute,
+    );
+    await _flutterLocalNotificationsPlugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: scheduledDate,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          Branding.dailyNotificationChannelId,
+          Branding.dailyNotificationChannelName,
+          channelDescription: Branding.dailyNotificationChannelDescription,
+          channelShowBadge: true,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: 'ic_stat_musicnote',
+          styleInformation: BigTextStyleInformation(body),
+        ),
+        iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+        macOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: payload,
+    );
+  }
+
+  static Future<void> cancelBossDailyNotifications() async {
+    const end = Branding.dailyNotificationFirstId + Branding.dailyNotificationDaysAhead * 10;
+    for (var id = Branding.dailyNotificationFirstId; id < end; id++) {
+      await _flutterLocalNotificationsPlugin.cancel(id: id);
     }
   }
 

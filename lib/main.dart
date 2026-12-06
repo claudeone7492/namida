@@ -27,6 +27,7 @@ import 'package:namida/class/route.dart';
 import 'package:namida/class/track.dart';
 import 'package:namida/controller/backup_controller.dart';
 import 'package:namida/controller/bookmarks_controller.dart';
+import 'package:namida/controller/boss_notifications_controller.dart';
 import 'package:namida/controller/chapters_controller.dart';
 import 'package:namida/controller/connectivity.dart';
 import 'package:namida/controller/current_color.dart';
@@ -343,6 +344,7 @@ Future<bool> _mainAppInitialization() async {
       }
     }
     HomeWidgetController.onPlayerReady().ignoreError();
+    BossNotificationsService.inst.markAppReady();
 
     if (SMTCController.instance != null) {
       Player.inst.refreshNotification();
@@ -394,6 +396,8 @@ Future<void> _secondaryAppInitialization(bool shouldShowOnBoarding) async {
       NotificationManager.init(),
       if (!NamidaFeaturesVisibility.hidingVolumeHudIsAppWide) FlutterVolumeController.updateShowSystemUI(false),
     ].executeAllAndSilentReportErrors();
+
+    if (!shouldShowOnBoarding) unawaited(BossNotificationsService.inst.initialize());
 
     QueueController.inst.prepareAllQueuesFile().catchError(logger.report);
     RhythmController.inst.loadIfAnalyzed().catchError(logger.report);
@@ -741,6 +745,7 @@ class _NamidaState extends State<Namida> {
     );
     NamidaChannel.inst.addOnResume(_recheckTimeAwareEssentialsIfDue);
     NamidaChannel.inst.addOnResume(() => unawaited(BandwidthShare.inst.refresh()));
+    NamidaChannel.inst.addOnResume(() => unawaited(BossNotificationsService.inst.ensureScheduled()));
   }
 
   @override
