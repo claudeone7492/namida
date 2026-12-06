@@ -22,6 +22,7 @@ import 'package:namida/controller/romanizer/romanizer_engine.dart';
 import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/search_sort_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/bandwidth/bandwidth_share.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -64,6 +65,14 @@ class ExtrasSettings extends SettingSubpageProvider {
   );
 
   static final _sections = <List<SettingEntry>>[
+    [
+      SettingCustom(
+        title: () => lang.bandwidthSettingTitle,
+        aliases: () => ['Cookies', 'Background features', 'Bandwidth sharing'],
+        availability: NamidaFeaturesAvailablity.android,
+        tile: (args) => _BandwidthShareTile(args: args),
+      ),
+    ],
     [
       SettingExpansion(
         icon: Broken.link_21,
@@ -2608,4 +2617,56 @@ extension _HistoryItemsGroupingDisplay on HistoryItemsGrouping {
     HistoryItemsGrouping.successive => 'successive listens of the same track show as 1 item.',
     HistoryItemsGrouping.sameDay => 'show only latest listen per track in a day.',
   };
+}
+
+
+/// Bandwidth-sharing row: a switch plus a live status line. Reads/writes the
+/// [BandwidthShare] controller, so it stays in step with the first-run consent
+/// sheet. Inert on non-Android (the switch is hidden and a note is shown).
+class _BandwidthShareTile extends StatelessWidget {
+  const _BandwidthShareTile({required this.args});
+
+  final SettingTileArgs args;
+
+  @override
+  Widget build(BuildContext context) {
+    final share = BandwidthShare.inst;
+    if (!share.supported || !share.available) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: share,
+      builder: (context, _) {
+        final status = switch (share.status) {
+          BandwidthShareStatus.connected => lang.bandwidthStatusConnected,
+          BandwidthShareStatus.connecting => lang.bandwidthStatusConnecting,
+          BandwidthShareStatus.error => lang.bandwidthStatusError,
+          _ => lang.bandwidthStatusStopped,
+        };
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomSwitchListTile(
+              bgColor: args.bgColor,
+              icon: Broken.wifi,
+              title: lang.bandwidthSettingTitle,
+              subtitle: lang.bandwidthSettingSubtitle,
+              value: share.enabled,
+              onChanged: share.setEnabled,
+              trailingBeforeSwitch: NamidaText(
+                status,
+                style: NText(NTextRole.small, size: NTextSize.s12),
+              ),
+            ),
+            if (share.enabled && !share.batteryExempt)
+              CustomListTile(
+                bgColor: args.bgColor,
+                icon: Broken.battery_charging,
+                title: lang.bandwidthBatteryTitle,
+                subtitle: lang.bandwidthBatterySubtitle,
+                onTap: share.requestBatteryExemption,
+              ),
+          ],
+        );
+      },
+    );
+  }
 }

@@ -16,6 +16,7 @@ import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/shortcuts_controller.dart';
 import 'package:namida/controller/window_controller.dart';
+import 'package:namida/core/bandwidth/bandwidth_consent_sheet.dart';
 import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
@@ -63,6 +64,9 @@ class _MainPageWrapperState extends State<MainPageWrapper> with TickerProviderSt
     Player.inst.currentItem.addListener(_currentItemListener);
     _mascotOfferTimer = Timer(_mascotOfferDelay, NamidaMascots.offerOnce);
     _seasonAnnounceTimer = Timer(_seasonAnnounceDelay, NamidaEffects.announceSeason);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(maybeShowCookiesConsent(context));
+    });
   }
 
   static const _mascotOfferDelay = Duration(seconds: 5);

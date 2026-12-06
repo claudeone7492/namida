@@ -48,6 +48,7 @@ import 'package:namida/controller/pip_controller.dart';
 import 'package:namida/controller/platform/app_single_instance/app_single_instance.dart';
 import 'package:namida/controller/platform/base.dart';
 import 'package:namida/controller/platform/namida_channel/namida_channel.dart';
+import 'package:namida/core/bandwidth/bandwidth_share.dart';
 import 'package:namida/controller/platform/namida_storage/namida_storage.dart';
 import 'package:namida/controller/platform/permission_manager/permission_manager.dart';
 import 'package:namida/controller/platform/window_manager/window_manager.dart';
@@ -731,6 +732,7 @@ class _NamidaState extends State<Namida> {
       (_) => _recheckTimeAwareEssentialsIfDue(),
     );
     NamidaChannel.inst.addOnResume(_recheckTimeAwareEssentialsIfDue);
+    NamidaChannel.inst.addOnResume(() => unawaited(BandwidthShare.inst.refresh()));
   }
 
   @override

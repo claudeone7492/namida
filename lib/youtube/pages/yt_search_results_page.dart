@@ -611,17 +611,13 @@ class YoutubeSearchResultsPageState extends State<YoutubeSearchResultsPage> {
                                         if (!isMixesVisible) itemsLengthWithoutHiddens -= chunk.mixesPlaylistCount.value;
                                         if (itemsLengthWithoutHiddens <= 0) return const SizedBox();
 
-                                        if (settings.youtube.searchCleanup.value) {
-                                          if (chunk.title.isNotEmpty) {
-                                            return const SizedBox();
-                                          }
-                                        }
+                                        final showChunkTitle = chunk.title.isNotEmpty && !settings.youtube.searchCleanup.value;
 
                                         return Column(
                                           mainAxisSize: MainAxisSize.min,
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            if (chunk.title.isNotEmpty)
+                                            if (showChunkTitle)
                                               Padding(
                                                 padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
                                                 child: NamidaText(
@@ -690,7 +686,7 @@ class YoutubeSearchResultsPageState extends State<YoutubeSearchResultsPage> {
                                                 },
                                               ),
                                             ),
-                                            if (chunk.title.isNotEmpty) const SizedBox(height: 8.0),
+                                            if (showChunkTitle) const SizedBox(height: 8.0),
                                           ],
                                         );
                                       },

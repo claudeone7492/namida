@@ -3263,6 +3263,11 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     required VideoStreamsResult? streamsResult,
     required void Function(File cachedFile) onFirstCacheDone,
   }) {
+    // A cached manifest is useless: the player resolves segment URIs against
+    // the local cache URL, so every segment 404s. HLS/DASH must stay remote.
+    if (uriDDL.path.endsWith('.m3u8') || uriDDL.path.endsWith('.mpd')) {
+      return AudioVideoSource.uri(uriDDL);
+    }
     // -- this part might not be used, live streams are built different early
     // final isLive = streamsResult != null && (streamsResult.info?.isLive == true || streamsResult.audioStreams.isEmpty && streamsResult.mixedStreams.isNotEmpty);
     // if (isLive) {

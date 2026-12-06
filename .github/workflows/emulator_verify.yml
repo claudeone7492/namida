@@ -1,0 +1,66 @@
+name: Emulator verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - boss-rebrand-vendored
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Checkout build submodules
+        run: git submodule update --init external/language external/namida-assets external/party_relay
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+
+      - name: Inject fork-only strings and generate l10n
+        run: |
+          python3 scripts/ensure_bandwidth_l10n.py
+          python3 scripts/rebrand_translations.py
+          flutter gen-l10n
+          flutter pub get
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run app on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            flutter test integration_test/app_test.dart -d emulator-5554
+            adb exec-out screencap -p > emulator-final.png
+
+      - name: Upload emulator screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-final
+          path: emulator-final.png
+          if-no-files-found: ignore
