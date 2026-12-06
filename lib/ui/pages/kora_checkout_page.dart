@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -6,20 +7,23 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import 'package:namida/controller/kora_verification.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/icon_fonts/broken_icons.dart';
 import 'package:namida/core/ntheme.dart';
+import 'package:namida/core/webview_cookies.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 
-enum _KoraCheckoutStatus { loading, ready, success, failed, pending }
+enum _KoraCheckoutStatus { loading, verifying, ready, success, failed, pending }
 
 /// Kora (Korapay) hosted checkout, used by the "buy me a coffee" entry points.
 ///
 /// The checkout is the official Checkout Standard iframe, initialised with the
-/// publishable key from [Branding.koraActivePublicKey]. No secret key is ever shipped
-/// to the client.
+/// publishable key from [Branding.koraActivePublicKey]. After the checkout
+/// reports success, [KoraVerification] confirms the charge with the merchant
+/// secret instead of relying on a webhook.
 class KoraCheckoutPage extends StatefulWidget {
   final int amount;
 
@@ -35,6 +39,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
   _KoraCheckoutStatus _status = _KoraCheckoutStatus.loading;
   String? _error;
   bool _handled = false;
+  bool _verifying = false;
 
   String _reference = '';
 
@@ -46,6 +51,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
 
   @override
   void dispose() {
+    unawaited(WebViewCookies.flush());
     _server?.close(force: true);
     super.dispose();
   }
@@ -180,9 +186,43 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
 ''';
   }
 
+  void _onCheckoutSuccess() {
+    if (_handled || _verifying) return;
+    _verifying = true;
+    if (mounted) {
+      setState(() {
+        _status = _KoraCheckoutStatus.verifying;
+        _error = null;
+      });
+    }
+    unawaited(_verifyPayment());
+  }
+
+  Future<void> _verifyPayment() async {
+    final result = await KoraVerification.verify(
+      _reference,
+      expectedAmount: widget.amount,
+      currency: Branding.koraCurrency,
+    );
+    _verifying = false;
+    if (!mounted) return;
+    switch (result.status) {
+      case KoraVerificationStatus.success:
+        _onSuccess();
+        return;
+      case KoraVerificationStatus.pending:
+        _onPending(result.message);
+        return;
+      case KoraVerificationStatus.failed:
+        _onFailed(result.message);
+        return;
+    }
+  }
+
   void _onSuccess() {
     if (_handled) return;
     _handled = true;
+    unawaited(WebViewCookies.flush());
     if (!mounted) return;
     setState(() => _status = _KoraCheckoutStatus.success);
   }
@@ -190,6 +230,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
   void _onFailed(dynamic data) {
     if (_handled) return;
     _handled = true;
+    unawaited(WebViewCookies.flush());
     if (!mounted) return;
     final message = data is Map ? (data['message'] ?? data['error'] ?? data['status']) : data;
     setState(() {
@@ -198,13 +239,19 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
     });
   }
 
-  void _onPending() {
+  void _onPending([String? message]) {
+    if (_handled) return;
+    _handled = true;
     if (!mounted) return;
-    setState(() => _status = _KoraCheckoutStatus.pending);
+    setState(() {
+      _status = _KoraCheckoutStatus.pending;
+      _error = message;
+    });
   }
 
   void _retry() {
     _handled = false;
+    _verifying = false;
     _controller = null;
     setState(() {
       _status = _KoraCheckoutStatus.loading;
@@ -263,6 +310,17 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
     switch (_status) {
       case _KoraCheckoutStatus.loading:
         return const Center(child: CircularProgressIndicator());
+      case _KoraCheckoutStatus.verifying:
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 14.0),
+              NamidaText(Branding.koraVerifying, style: NText.medium),
+            ],
+          ),
+        );
       case _KoraCheckoutStatus.success:
         return _StatusView(
           icon: Broken.tick_circle,
@@ -275,7 +333,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
         return _StatusView(
           icon: Broken.clock,
           title: Branding.koraPendingTitle,
-          message: Branding.koraPendingMessage,
+          message: _error?.isNotEmpty == true ? _error! : Branding.koraPendingMessage,
           actionText: Branding.koraClose,
           onAction: NamidaNavigator.inst.popRoot,
         );
@@ -301,7 +359,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
             _controller = controller;
             controller.addJavaScriptHandler(
               handlerName: 'koraSuccess',
-              callback: (args) => _onSuccess(),
+              callback: (args) => _onCheckoutSuccess(),
             );
             controller.addJavaScriptHandler(
               handlerName: 'koraFailed',

@@ -425,8 +425,9 @@ flutter build apk --dart-define-from-file=dart_defines.json
 
 - Live: `KORA_PUBLIC_KEY` and `KORA_SECRET_KEY`.
 - Test: `KORA_TEST_PUBLIC_KEY`, `KORA_TEST_SECRET_KEY` and `KORA_IS_TEST_MODE=true`.
+- Optional: `KORA_API_BASE_URL` (defaults to `https://api.korapay.com/merchant/api/v1`).
 
-The in-app checkout only uses the publishable key. The secret key is reserved for server-side charge verification and is never sent to the checkout webview.
+After the checkout reports success, the app confirms the charge directly through Kora's `GET /charges/{reference}` endpoint with the secret key, instead of waiting for a webhook. Because this fork has no backend, the secret is supplied at build time. For a public release, proxy that call through a backend so the secret is never embedded in the APK.
 
 # Special Thanks
 

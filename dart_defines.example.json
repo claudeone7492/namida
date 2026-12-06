@@ -10,5 +10,6 @@
   "BOSS_SUPPORT_EMAIL": "",
   "BOSS_UPDATE_REPO_OWNER": "",
   "BOSS_UPDATE_REPO_NAME": "",
-  "BOSS_UPDATE_REPO_BETA_NAME": ""
+  "BOSS_UPDATE_REPO_BETA_NAME": "",
+  "KORA_API_BASE_URL": "https://api.korapay.com/merchant/api/v1"
 }

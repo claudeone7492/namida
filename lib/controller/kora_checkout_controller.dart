@@ -11,7 +11,7 @@ class KoraCheckout {
   const KoraCheckout._();
 
   static Future<void> start({int? amount}) async {
-    if (!Branding.isKoraConfigured) {
+    if (!Branding.isKoraConfigured || !Branding.isKoraVerificationConfigured) {
       await _showNotConfigured();
       return;
     }

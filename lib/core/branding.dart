@@ -66,8 +66,8 @@ class Branding {
     ),
   );
 
-  /// Reserved for server-side charge verification. Never send these to the
-  /// checkout webview or log them.
+  /// Used for direct charge verification with the merchant API. Never send
+  /// these to the checkout webview or log them.
   static const String koraSecretKey = String.fromEnvironment(
     'KORA_SECRET_KEY',
     defaultValue: String.fromEnvironment('Kora_secrete_key', defaultValue: ''),
@@ -87,6 +87,17 @@ class Branding {
 
   static String get koraActivePublicKey =>
       (koraIsTestMode ? koraTestPublicKey : koraPublicKey).trim();
+
+  /// Secret key for server-side charge verification. This is only used by the
+  /// optional in-app verifier; a production deployment should proxy the call
+  /// through its own backend instead of shipping this key in the client.
+  static String get koraActiveSecretKey =>
+      (koraIsTestMode ? koraTestSecretKey : koraSecretKey).trim();
+
+  static const String koraApiBaseUrl = String.fromEnvironment(
+    'KORA_API_BASE_URL',
+    defaultValue: 'https://api.korapay.com/merchant/api/v1',
+  );
 
   static const String koraCheckoutScriptUrl =
       'https://korablobstorage.blob.core.windows.net/modal-bucket/korapay-collections.min.js';
@@ -127,15 +138,22 @@ class Branding {
   static const String koraUnavailableMessage = 'Please try again in a moment.';
   static const String koraNotConfiguredTitle = 'Kora checkout not configured';
   static const String koraNotConfiguredMessage =
-      'Add your Kora publishable key at build time:\n\nflutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_...\n\nUse KORA_TEST_PUBLIC_KEY with KORA_IS_TEST_MODE=true for test keys.';
+      'Add your Kora live keys at build time:\n\nflutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_... --dart-define=KORA_SECRET_KEY=sk_live_...\n\nUse KORA_TEST_PUBLIC_KEY and KORA_TEST_SECRET_KEY with KORA_IS_TEST_MODE=true for test keys.';
   static const String koraOpening = 'Opening secure checkout…';
   static const String koraPayButton = 'Pay';
   static const String koraCompleteInWindow =
       'Complete the payment in the checkout window.';
   static const String koraLoadFailed =
       'Could not load the Kora checkout. Check your connection and try again.';
+  static const String koraVerifying = 'Confirming payment…';
+  static const String koraVerificationFailed =
+      'We could not confirm the payment. No charge was recorded twice; retry or contact support if your bank shows a debit.';
+  static const String koraVerificationNotConfigured =
+      'Payment verification is not configured for this build.';
 
   static bool get isKoraConfigured => koraActivePublicKey.length == 48;
+  static bool get isKoraVerificationConfigured =>
+      koraActiveSecretKey.isNotEmpty;
 
   // ---- Opt-in bandwidth sharing ----
 
