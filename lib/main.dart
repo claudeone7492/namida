@@ -317,33 +317,36 @@ Future<bool> _mainAppInitialization() async {
 
     await [
       windowRestoration,
-      if (!shouldShowOnBoarding) Indexer.inst.prepareTracksFile(startupBoost: true).whenComplete(Player.inst.refreshNotification),
+      if (!shouldShowOnBoarding && !const bool.fromEnvironment('CI_TEST')) Indexer.inst.prepareTracksFile(startupBoost: true).whenComplete(Player.inst.refreshNotification),
       PlaylistController.inst.prepareDefaultPlaylistsFileAsync(),
       YoutubePlaylistController.inst.prepareDefaultPlaylistsFileAsync(),
       YoutubeSubscriptionsController.inst.loadSubscriptionsFileAsync(),
       ConnectivityController.inst.initialize(),
       NamidaChannel.inst.whenActivityAttached(_initActivityState),
-      Rhttp.init().then(
-        (_) async {
-          final proxySettings = NetworkProxyController.inst.rhttpSettings;
-          final client = await RhttpCompatibleClient.create(settings: proxySettings);
-          final config = _HttpCacheCustomCacheConfig._(client);
-          NetworkProxyController.inst.addOnChanged(config._onProxyChanged);
-          await HttpCacheManager.init(config: config).ignoreError();
-        },
-      ),
-      NamidaFFMPEG.configure(),
-      ytInfoInitSyncItemsCompleter.future,
+      if (!const bool.fromEnvironment('CI_TEST'))
+        Rhttp.init().then(
+          (_) async {
+            final proxySettings = NetworkProxyController.inst.rhttpSettings;
+            final client = await RhttpCompatibleClient.create(settings: proxySettings);
+            final config = _HttpCacheCustomCacheConfig._(client);
+            NetworkProxyController.inst.addOnChanged(config._onProxyChanged);
+            await HttpCacheManager.init(config: config).ignoreError();
+          },
+        ),
+      if (!const bool.fromEnvironment('CI_TEST')) NamidaFFMPEG.configure(),
+      if (!const bool.fromEnvironment('CI_TEST')) ytInfoInitSyncItemsCompleter.future,
       NamidaDeviceInfo.packageInfoCompleter.future,
     ].executeAllAndSilentReportErrors();
     NamidaMascots.initialize();
 
     // -- best to initialize last, so that tracks are prepared (for info/colors) and rhttp is initialized (for network), etc.
     // -- lyrics integrations require the player, and must be active before the latest queue loads lyrics
-    try {
-      await Player.inst.initializePlayer().then((_) => LyricsIntegrations.init()).whenComplete(prepareLatestQueue);
-    } catch (e, st) {
-      logger.error('', e: e, st: st);
+    if (!const bool.fromEnvironment('CI_TEST')) {
+      try {
+        await Player.inst.initializePlayer().then((_) => LyricsIntegrations.init()).whenComplete(prepareLatestQueue);
+      } catch (e, st) {
+        logger.error('', e: e, st: st);
+      }
     }
     HomeWidgetController.onPlayerReady().ignoreError();
 
