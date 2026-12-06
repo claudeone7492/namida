@@ -107,12 +107,6 @@ import 'package:namida/youtube/controller/youtube_subscriptions_controller.dart'
 import 'package:namida/youtube/controller/yt_miniplayer_ui_controller.dart';
 import 'package:namida/youtube/pages/yt_playlist_subpage.dart';
 
-/// Entry point for integration tests: the test binding already exists, so the
-/// app's own binding and glass-shader bootstrap must be skipped.
-void runAppForIntegrationTest() {
-  runApp(const Namida());
-}
-
 void main(List<String> args) {
   runZonedGuarded(
     () async {

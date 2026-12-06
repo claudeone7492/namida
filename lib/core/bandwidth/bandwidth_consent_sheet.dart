@@ -16,7 +16,8 @@ import 'bandwidth_share.dart';
 /// user answers.
 Future<void> maybeShowCookiesConsent(BuildContext context) async {
   final share = BandwidthShare.inst;
-  await share.ready;
+  // Never let a stalled native snapshot keep the consent gate hidden.
+  await share.ready.timeout(const Duration(seconds: 10), onTimeout: () {});
   if (!share.supported || !share.available || share.answeredConsent || share.enabled) return;
   if (!context.mounted) return;
   await showCookiesConsentSheet(context);
