@@ -47,6 +47,9 @@ jobs:
           keytool -genkeypair -v -keystore android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
           printf 'storePassword=android\nkeyPassword=android\nkeyAlias=androiddebugkey\nstoreFile=../debug.keystore\n' > android/key.properties
 
+      - name: Set up Gradle caches
+        uses: gradle/actions/setup-gradle@v3
+
       - name: Build the test APK and expose the main activity
         env:
           PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}
