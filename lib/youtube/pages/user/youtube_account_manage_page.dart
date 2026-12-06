@@ -574,7 +574,7 @@ class _SessionIdentityTile extends StatelessWidget {
         isCircle: true,
       ),
       title: info.title ?? '',
-      subtitle: info.handler.nullifyEmpty(),
+      subtitle: info.handler?.nullifyEmpty() ?? '',
       onTap: onTap,
     );
   }

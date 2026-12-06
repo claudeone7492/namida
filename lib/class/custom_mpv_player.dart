@@ -846,6 +846,14 @@ class CustomMPVPlayer implements AVPlayer {
     _reportPlaybackEvent();
   }
 
+  bool _loopOne = false;
+
+  @override
+  Future<void> setLoopOne(bool enabled) async {
+    _loopOne = enabled;
+    await _player.setPlaylistMode(enabled ? mk.PlaylistMode.single : mk.PlaylistMode.none);
+  }
+
   @override
   Future<void> stop() async {
     if (_disposed) return;
