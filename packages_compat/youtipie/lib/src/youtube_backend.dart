@@ -162,11 +162,29 @@ class YoutubeBackend {
     } catch (_) {}
 
     try {
-      final manifest = await _yt.videos.streams.getManifest(videoId);
+      final manifest = await _yt.videos.streams.getManifest(videoId, requireWatchPage: false);
       final duration = video?.duration;
-      final audio = manifest.audioOnly.map((stream) => _audioStream(stream, duration)).toList();
-      final videoOnly = manifest.videoOnly.map((stream) => _videoStream(stream, duration)).toList();
-      final mixed = manifest.muxed.map((stream) => _videoStream(stream, duration)).toList();
+      // HLS variants survive YouTube's bot checks when the direct URLs return 403.
+      final hlsAudio = manifest.hls.whereType<yte.HlsAudioStreamInfo>().toList();
+      final hlsVideo = manifest.hls.whereType<yte.HlsVideoStreamInfo>().toList();
+      final hlsMuxed = manifest.hls.whereType<yte.HlsMuxedStreamInfo>().toList();
+      final List<yte.AudioStreamInfo> audioStreams;
+      final List<yte.VideoStreamInfo> videoStreams;
+      if (hlsAudio.isNotEmpty) {
+        audioStreams = hlsAudio;
+      } else {
+        audioStreams = manifest.audioOnly.whereType<yte.AudioStreamInfo>().toList();
+      }
+      if (hlsVideo.isNotEmpty) {
+        videoStreams = hlsVideo;
+      } else {
+        videoStreams = manifest.videoOnly.whereType<yte.VideoStreamInfo>().toList();
+      }
+      final audio = audioStreams.map((stream) => _audioStream(stream, duration)).toList();
+      final videoOnly = videoStreams.map((stream) => _videoStream(stream, duration)).toList();
+      final mixed = (hlsMuxed.isNotEmpty ? hlsMuxed : manifest.muxed.whereType<yte.VideoStreamInfo>())
+          .map((stream) => _videoStream(stream, duration))
+          .toList();
       final hasStreams = audio.isNotEmpty || videoOnly.isNotEmpty || mixed.isNotEmpty;
       return VideoStreamsResult(
         videoId: videoId,

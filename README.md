@@ -400,7 +400,7 @@ Come hang out with us for updates, tips, ideas or just to chat（。＾▽＾）
 
 # Rebranding
 
-`lib/core/branding.dart` is the single source of truth for the app name, wordmark, splash and Kora checkout copy. After changing `Branding.appName`, run:
+`lib/core/branding.dart` is the single source of truth for the app name, wordmark and Kora checkout copy. After changing `Branding.appName`, run:
 
 ```bash
 python3 scripts/rebrand_translations.py

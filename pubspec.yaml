@@ -8,6 +8,8 @@ environment:
   flutter: 3.47.8
 
 dependency_overrides:
+  youtube_explode_dart:
+    path: packages_compat/youtube_explode_dart
   intl: ^0.20.2
   # -- youtube_explode_dart still constrains xml ^6; the APIs it uses are stable in 7.
   xml: ^7.0.1

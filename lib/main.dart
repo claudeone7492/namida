@@ -90,7 +90,6 @@ import 'package:namida/ui/dialogs/general_popup_dialog.dart';
 import 'package:namida/ui/pages/onboarding.dart';
 import 'package:namida/ui/pages/party_page.dart';
 import 'package:namida/ui/widgets/animated_widgets.dart';
-import 'package:namida/ui/widgets/brand_splash_screen.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/effects/effects.dart';
 import 'package:namida/ui/widgets/library/track_tile.dart';
@@ -688,7 +687,6 @@ class _NamidaState extends State<Namida> {
   );
 
   bool? _shouldShowOnBoarding;
-  bool _showSplash = false;
   bool _secondaryInitializationStarted = false;
 
   static const _timeAwareRecheckInterval = Duration(hours: 24);
@@ -705,10 +703,9 @@ class _NamidaState extends State<Namida> {
     final shouldShowOnBoarding = await _mainAppInitialization();
     setState(() {
       _shouldShowOnBoarding = shouldShowOnBoarding;
-      _showSplash = true;
     });
+    _startSecondaryInitialization(shouldShowOnBoarding);
 
-    // -- keep the native splash until the Flutter splash has painted its first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => FlutterNativeSplash.remove());
 
     final windowController = WindowController.instance;
@@ -771,18 +768,6 @@ class _NamidaState extends State<Namida> {
   Widget build(BuildContext context) {
     final shouldShowOnBoarding = _shouldShowOnBoarding;
     if (shouldShowOnBoarding == null) return const SizedBox();
-
-    if (_showSplash) {
-      return BrandSplashScreen(
-        onCompleted: () {
-          if (!mounted) return;
-          setState(() => _showSplash = false);
-          // -- startup work can restore/navigate routes, wait for the wordmark
-          // -- typewriter to finish so the splash is never cut short.
-          _startSecondaryInitialization(shouldShowOnBoarding);
-        },
-      );
-    }
 
     final shouldAddEdgeAbsorbers = Namida.shouldAddEdgeAbsorbers;
     final mainPageWrapper = shouldShowOnBoarding ? const FirstRunConfigureScreen() : const MainPageWrapper();

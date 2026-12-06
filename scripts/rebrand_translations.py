@@ -29,10 +29,20 @@ def _read_const(name: str) -> str:
 def main() -> None:
     app_name = _read_const("appName")
     legacy_name = _read_const("legacyAppName")
-    pattern = re.compile(rf"\b{re.escape(legacy_name)}\b")
+    # ASCII-only boundaries keep identifiers such as
+    # `otherDeviceDidNotAnswerItsFirewallMightBeBlockingNamida` intact while
+    # still matching translated text like `Namida内`.
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9_]){re.escape(legacy_name)}(?![A-Za-z0-9_])",
+        re.IGNORECASE,
+    )
+
+    targets = list(TRANSLATIONS.rglob("*.arb"))
+    generated = ROOT / "lib" / "core" / "translations" / "arb"
+    targets.extend(sorted(generated.glob("*.dart")))
 
     changed = 0
-    for path in sorted(TRANSLATIONS.rglob("*.arb")):
+    for path in targets:
         text = path.read_text()
         updated = pattern.sub(app_name, text)
         if updated != text:

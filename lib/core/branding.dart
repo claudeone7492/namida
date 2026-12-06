@@ -37,11 +37,6 @@ class Branding {
   /// Text shown when [wordmarkAsset] is missing or cannot be decoded.
   static const String wordmarkText = appName;
 
-  /// Word typed out by the animated splash screen.
-  static const String splashText = appName;
-  static const Duration splashCharacterDelay = Duration(milliseconds: 110);
-  static const Duration splashHoldDuration = Duration(milliseconds: 550);
-
   /// Replaces the upstream brand name inside strings that come from the
   /// translation files, so translated UI follows [appName] too.
   static String localize(String text) => text.replaceAll(
@@ -82,7 +77,7 @@ class Branding {
 
   static const bool koraIsTestMode = bool.fromEnvironment(
     'KORA_IS_TEST_MODE',
-    defaultValue: false,
+    defaultValue: bool.fromEnvironment('Kora_is_test'),
   );
 
   static String get koraActivePublicKey =>
