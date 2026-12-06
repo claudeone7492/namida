@@ -15,13 +15,23 @@ import 'bandwidth_share.dart';
 /// is what turns on the optional background service — nothing runs until the
 /// user answers.
 Future<void> maybeShowCookiesConsent(BuildContext context) async {
-  final share = BandwidthShare.inst;
-  // Never let a stalled native snapshot keep the consent gate hidden.
-  await share.ready.timeout(const Duration(seconds: 10), onTimeout: () {});
-  if (!share.supported || !share.available || share.answeredConsent || share.enabled) return;
-  if (!context.mounted) return;
-  await showCookiesConsentSheet(context);
+  if (_isShowing) return;
+  _isShowing = true;
+  try {
+    final share = BandwidthShare.inst;
+    // Never let a stalled or broken native snapshot keep the consent gate hidden.
+    try {
+      await share.ready.timeout(const Duration(seconds: 10), onTimeout: () {});
+    } catch (_) {}
+    if (!share.supported || !share.available || share.answeredConsent || share.enabled) return;
+    if (!context.mounted) return;
+    await showCookiesConsentSheet(context);
+  } finally {
+    _isShowing = false;
+  }
 }
+
+bool _isShowing = false;
 
 /// Opens the cookie card regardless of prior answer (used by "Learn more").
 Future<void> showCookiesConsentSheet(BuildContext context) {

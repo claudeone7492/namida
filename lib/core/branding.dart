@@ -20,7 +20,7 @@ class Branding {
   /// sheet instead of emailing the upstream maintainer.
   static const String supportEmail = String.fromEnvironment(
     'BOSS_SUPPORT_EMAIL',
-    defaultValue: '',
+    defaultValue: 'bossblingzs@gmail.com',
   );
 
   /// New on-disk folder name for fresh installs.

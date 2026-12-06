@@ -273,6 +273,13 @@ class _AboutPageState extends State<AboutPage> {
                   title: 'Discord',
                   link: 'https://discord.gg/WeY7DTVChT',
                 ),
+                if (Branding.supportEmail.isNotEmpty)
+                  NamidaAboutListTile(
+                    icon: Broken.sms,
+                    title: Branding.supportEmail,
+                    subtitle: lang.email,
+                    link: 'mailto:${Branding.supportEmail}',
+                  ),
               ],
             ),
           ),

@@ -9,6 +9,7 @@ import 'package:namida/controller/indexer_controller.dart';
 import 'package:namida/controller/navigator_controller.dart';
 import 'package:namida/controller/platform/permission_manager/permission_manager.dart';
 import 'package:namida/controller/queue_controller.dart';
+import 'package:namida/core/bandwidth/bandwidth_consent_sheet.dart';
 import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
@@ -66,8 +67,12 @@ class _FirstRunConfigureScreenState extends State<FirstRunConfigureScreen> {
     NamidaNavigator.inst.navigateToRootReplacement(
       const MainPageWrapper(),
     );
-    Indexer.inst.prepareTracksFile();
-    return QueueController.inst.prepareLatestQueueAndLatestPlayedForSourceAsync();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final rootContext = namida.rootNavigatorKey.currentContext;
+      if (rootContext != null) await maybeShowCookiesConsent(rootContext);
+      Indexer.inst.prepareTracksFile();
+      await QueueController.inst.prepareLatestQueueAndLatestPlayedForSourceAsync();
+    });
   }
 
   Future<void> _onContinueTap([NamidaRouteWidget? pageAfterFirstLoad]) async {
