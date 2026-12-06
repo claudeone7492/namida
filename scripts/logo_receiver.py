@@ -121,7 +121,7 @@ class LogoReceiver(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path not in ("/upload", "/logo"):
+        if self.path not in ("/", "/upload", "/logo"):
             self.send_error(404)
             return
 
