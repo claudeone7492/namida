@@ -42,12 +42,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Generate vendored YouTube package sources
-        working-directory: packages_compat/youtube_explode_dart
-        run: |
-          dart pub get
-          dart run build_runner build --delete-conflicting-outputs
-
       - name: Build the test APK and expose the main activity
         env:
           PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}

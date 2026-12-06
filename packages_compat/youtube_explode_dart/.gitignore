@@ -1,0 +1,3 @@
+# Ship the generated sources so builds do not depend on a codegen run.
+!lib/**/*.g.dart
+!lib/**/*.freezed.dart
