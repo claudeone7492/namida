@@ -147,7 +147,7 @@ Future<void> showSetYTLinkCommentDialog(Track singleTrackPre, Color colorScheme,
     final trExt = singleTrack.toTrackExt();
     final title = trExt.title == UnknownTags.TITLE ? null : trExt.title;
     final album = trExt.originalAlbum == UnknownTags.ALBUM ? null : trExt.originalAlbum;
-    final artist = trExt.originalArtist == UnknownTags.ARTIST ? null : trExt.originalArtist;
+    final artist = UnknownTags.isUnknownArtist(trExt.originalArtist) ? null : trExt.originalArtist;
     final searchText = [
       ?title,
       ?album,
@@ -2787,7 +2787,7 @@ String _buildLanguageHintText(Map<TagField, TextEditingController?> tagsControll
 extension _TagFieldMultiEdit on TagField {
   String? libraryValueOf(TrackExtended trExt) => switch (this) {
     TagField.title => trExt.title,
-    TagField.artist => _emptyIfUnknown(trExt.originalArtist, UnknownTags.ARTIST),
+    TagField.artist => UnknownTags.isUnknownArtist(trExt.originalArtist) ? '' : trExt.originalArtist,
     TagField.album => _emptyIfUnknown(trExt.originalAlbum, UnknownTags.ALBUM),
     TagField.albumArtist => _emptyIfUnknown(trExt.albumArtist, UnknownTags.ALBUMARTIST),
     TagField.composer => _emptyIfUnknown(trExt.composer, UnknownTags.COMPOSER),

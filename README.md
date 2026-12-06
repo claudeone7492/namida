@@ -28,7 +28,7 @@ Don't forget to 🌟 star the repo if you like the project ^^
 # Intro
 
 Take the [tour](https://docs.namida.app/tour/) for a quick look if ur new or wanna discover :3<br>
-The features section below mentions main things only, so visit the [docs](https://docs.namida.app) to see everynya about namida ^^ 
+The features section below mentions main things only, so visit the [docs](https://docs.namida.app) to see everything about Boss ^^ 
 
 <a href="#installation"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/installation_dark.svg"><img src="./some%20stuff/summaries/installation_light.svg" width="159" align="absmiddle" alt="Download"></picture></a>
 <a href="https://docs.namida.app/tour/"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/docs_tour_dark.svg"><img src="./some%20stuff/summaries/docs_tour_light.svg" width="121" align="absmiddle" alt="Take the tour"></picture></a>
@@ -335,7 +335,7 @@ Full installation steps for every platform (which file to pick, dependencies and
 <details>
 <summary><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/permissions_dark.svg"><img src="./some%20stuff/summaries/permissions_light.svg" width="303" align="absmiddle" alt="Android Permissions"></picture></summary>
 
-> The permissions namida uses on android and why:
+> The permissions Boss uses on android and why:
 > - `WAKE_LOCK` & `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_MEDIA_PLAYBACK`: keep app alive for media playback.
 > - `INTERNET`: for many stuff like artist/album images, streaming & downloading, etc.
 > - `READ_EXTERNAL_STORAGE` (Android ≤ 12): list files from indexer folders only.
@@ -366,7 +366,7 @@ Full installation steps for every platform (which file to pick, dependencies and
 
 # Translate & Contribute
 
-Wanna see namida in ur language? Help translate it on the translations repo!
+Wanna see Boss in your language? Help translate it on the translations repo!
 
 <a href="https://github.com/namidaco/namida-translations"><picture><source media="(prefers-color-scheme: dark)" srcset="./some%20stuff/summaries/translations_dark.svg"><img src="./some%20stuff/summaries/translations_light.svg" width="174" align="absmiddle" alt="Translations"></picture></a>
 
@@ -434,7 +434,7 @@ The in-app checkout only uses the publishable key. The secret key is reserved fo
 > - [@cameralis](https://github.com/cameralis) for their awesome miniplayer physics.
 > - [@alexmercerind](https://github.com/alexmercerind) for helping me out a lot.
 > - [@lusaxweb](https://github.com/lusaxweb) for their awesome Iconsax icon pack.
-> - All packages' maintainers which made namida possible.
+> - All packages' maintainers which made Boss possible.
 >   <br>
 
 # LICENSE

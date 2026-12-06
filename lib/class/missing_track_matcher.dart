@@ -314,7 +314,7 @@ class MissingTrackMatcher {
   bool _hasNoArtistPart(int index) {
     final filenameWOExt = _withoutExtension(_filenameOf(_paths[index]));
     final (_, artist) = FileMatcher.getTitleAndArtistFromFilename(filenameWOExt);
-    return artist == UnknownTags.ARTIST;
+    return UnknownTags.isUnknownArtist(artist);
   }
 
   bool _hasPhrase(int index, String phrase) {
@@ -329,7 +329,7 @@ class MissingTrackMatcher {
     final titleFragment = title.splitFirst('(');
     final titleWords = _NameWords.toWordsList(titleFragment);
     if (titleWords.isEmpty) return null;
-    final hasArtist = artist != UnknownTags.ARTIST;
+    final hasArtist = !UnknownTags.isUnknownArtist(artist);
     final words = {...titleWords, if (hasArtist) ..._NameWords.toWordsList(artist)};
     final titlePhrase = _NameWords.toPhrase(titleWords);
     return (words: words, titlePhrase: titlePhrase, hasArtist: hasArtist);

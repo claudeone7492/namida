@@ -3371,7 +3371,7 @@ extension TrackToAudioSourceMediaItem on Selectable {
 
   Future<MediaItem> toMediaItem(int currentIndex, int queueLength, Duration? duration, bool? isFavourite) async {
     final tr = track.toTrackExt();
-    final artist = tr.originalArtist == '' ? UnknownTags.ARTIST : tr.originalArtist;
+    final artist = UnknownTags.isUnknownArtist(tr.originalArtist) ? UnknownTags.ARTIST : tr.originalArtist;
     final imagePath = tr.pathToImage;
     String? imagePathToUse = await File(imagePath).exists() ? imagePath : null;
     imagePathToUse ??= Indexer.inst.getFallbackFolderArtworkPath(folder: tr.folder);

@@ -1638,11 +1638,35 @@ class UnknownTags {
   static const TITLE = '';
   static const ALBUM = 'Unknown Album';
   static const ALBUMARTIST = '';
-  static const ARTIST = 'Unknown Artist';
+  static const ARTIST = 'Upcoming Artists';
+
+  /// Value written by older versions. Kept so existing libraries are treated as
+  /// unknown until they are migrated to [ARTIST].
+  static const LEGACY_ARTIST = 'Unknown Artist';
+
   static const GENRE = 'Unknown Genre';
   static const STYLE = '';
   static const MOOD = '';
   static const COMPOSER = 'Unknown Composer';
+
+  static bool isUnknownArtist(String? value) {
+    final normalized = value?.trim().toLowerCase();
+    return normalized == null ||
+        normalized.isEmpty ||
+        normalized == ARTIST.toLowerCase() ||
+        normalized == LEGACY_ARTIST.toLowerCase() ||
+        normalized == 'unknown' ||
+        normalized == '<unknown>';
+  }
+
+  static bool isUnknownTitle(String? value) {
+    final normalized = value?.trim().toLowerCase();
+    return normalized == null ||
+        normalized.isEmpty ||
+        normalized == 'unknown title' ||
+        normalized == 'unknown' ||
+        normalized == '<unknown>';
+  }
 }
 
 int get currentTimeMS => DateTime.now().millisecondsSinceEpoch;

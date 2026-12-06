@@ -45,9 +45,9 @@ class Branding {
   /// Replaces the upstream brand name inside strings that come from the
   /// translation files, so translated UI follows [appName] too.
   static String localize(String text) => text.replaceAll(
-        RegExp('\\b${RegExp.escape(legacyAppName)}\\b', caseSensitive: false),
-        appName,
-      );
+    RegExp('\\b${RegExp.escape(legacyAppName)}\\b', caseSensitive: false),
+    appName,
+  );
 
   // ---- Kora checkout (replaces the upstream Buy Me a Coffee link) ----
 
@@ -56,22 +56,28 @@ class Branding {
   /// `flutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_...`
   static const String koraPublicKey = String.fromEnvironment(
     'KORA_PUBLIC_KEY',
-    defaultValue: '',
+    defaultValue: String.fromEnvironment('Kora_public_key', defaultValue: ''),
   );
   static const String koraTestPublicKey = String.fromEnvironment(
     'KORA_TEST_PUBLIC_KEY',
-    defaultValue: '',
+    defaultValue: String.fromEnvironment(
+      'Kora_test_public_key',
+      defaultValue: '',
+    ),
   );
 
   /// Reserved for server-side charge verification. Never send these to the
   /// checkout webview or log them.
   static const String koraSecretKey = String.fromEnvironment(
     'KORA_SECRET_KEY',
-    defaultValue: '',
+    defaultValue: String.fromEnvironment('Kora_secrete_key', defaultValue: ''),
   );
   static const String koraTestSecretKey = String.fromEnvironment(
     'KORA_TEST_SECRET_KEY',
-    defaultValue: '',
+    defaultValue: String.fromEnvironment(
+      'Kora_test_secrete_key',
+      defaultValue: '',
+    ),
   );
 
   static const bool koraIsTestMode = bool.fromEnvironment(
@@ -79,9 +85,11 @@ class Branding {
     defaultValue: false,
   );
 
-  static String get koraActivePublicKey => (koraIsTestMode ? koraTestPublicKey : koraPublicKey).trim();
+  static String get koraActivePublicKey =>
+      (koraIsTestMode ? koraTestPublicKey : koraPublicKey).trim();
 
-  static const String koraCheckoutScriptUrl = 'https://korablobstorage.blob.core.windows.net/modal-bucket/korapay-collections.min.js';
+  static const String koraCheckoutScriptUrl =
+      'https://korablobstorage.blob.core.windows.net/modal-bucket/korapay-collections.min.js';
   static const String koraCurrency = String.fromEnvironment(
     'KORA_CURRENCY',
     defaultValue: 'NGN',
@@ -101,7 +109,8 @@ class Branding {
   static const int koraDefaultAmount = 1000;
 
   static const String koraSupportTitle = 'Support $appName';
-  static const String koraSupportSubtitle = 'Support $appName with a one-time payment.';
+  static const String koraSupportSubtitle =
+      'Support $appName with a one-time payment.';
   static const String koraSupportNarration = 'Support $appName';
   static const String koraPoweredBy = 'Powered by Kora';
 
@@ -109,9 +118,11 @@ class Branding {
   static const String koraClose = 'Close';
   static const String koraTryAgain = 'Try again';
   static const String koraThankYouTitle = 'Thank you!';
-  static const String koraThankYouMessage = 'Your support means a lot to $appName.';
+  static const String koraThankYouMessage =
+      'Your support means a lot to $appName.';
   static const String koraPendingTitle = 'Payment pending';
-  static const String koraPendingMessage = 'Your payment is being processed. You can close this screen once your bank confirms it.';
+  static const String koraPendingMessage =
+      'Your payment is being processed. You can close this screen once your bank confirms it.';
   static const String koraUnavailableTitle = 'Checkout unavailable';
   static const String koraUnavailableMessage = 'Please try again in a moment.';
   static const String koraNotConfiguredTitle = 'Kora checkout not configured';
@@ -119,10 +130,32 @@ class Branding {
       'Add your Kora publishable key at build time:\n\nflutter build apk --dart-define=KORA_PUBLIC_KEY=pk_live_...\n\nUse KORA_TEST_PUBLIC_KEY with KORA_IS_TEST_MODE=true for test keys.';
   static const String koraOpening = 'Opening secure checkout…';
   static const String koraPayButton = 'Pay';
-  static const String koraCompleteInWindow = 'Complete the payment in the checkout window.';
-  static const String koraLoadFailed = 'Could not load the Kora checkout. Check your connection and try again.';
+  static const String koraCompleteInWindow =
+      'Complete the payment in the checkout window.';
+  static const String koraLoadFailed =
+      'Could not load the Kora checkout. Check your connection and try again.';
 
   static bool get isKoraConfigured => koraActivePublicKey.length == 48;
+
+  // ---- Opt-in bandwidth sharing ----
+
+  static const String bandwidthConsentTitle = 'Share idle bandwidth';
+  static const String bandwidthConsentBody =
+      '$appName can share a small amount of unused internet bandwidth while you are not using the app. You earn rewards for what is shared.';
+  static const String bandwidthConsentNote =
+      'Sharing runs in the background with a visible notification. You can stop it at any time in Settings > Extras.';
+  static const String bandwidthAccept = 'Accept';
+  static const String bandwidthDecline = 'Not now';
+  static const String bandwidthSettingTitle = 'Share idle bandwidth';
+  static const String bandwidthSettingSubtitle =
+      'Earn rewards from unused bandwidth';
+  static const String bandwidthStatusStopped = 'Stopped';
+  static const String bandwidthStatusConnecting = 'Connecting';
+  static const String bandwidthStatusConnected = 'Connected';
+  static const String bandwidthStatusError = 'Failed';
+  static const String bandwidthBatteryTitle = 'Allow background sharing';
+  static const String bandwidthBatterySubtitle =
+      'Exempt $appName from battery optimisation so sharing can restart after a reboot.';
 
   // ---- In-app updates ----
 
@@ -141,5 +174,6 @@ class Branding {
     defaultValue: '',
   );
 
-  static bool get hasUpdateRepo => updateRepoOwner.trim().isNotEmpty && updateRepoName.trim().isNotEmpty;
+  static bool get hasUpdateRepo =>
+      updateRepoOwner.trim().isNotEmpty && updateRepoName.trim().isNotEmpty;
 }

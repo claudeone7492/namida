@@ -1,5 +1,5 @@
 name: namida
-description: A Beautiful and Feature-rich Music Player, With YouTube & Video Support Built in Flutter
+description: Boss — A Beautiful and Feature-rich Music Player, With YouTube & Video Support Built in Flutter
 publish_to: "none"
 version: 8.8.0-beta+261203171
 
@@ -226,6 +226,7 @@ dependencies:
   flutter_animate: ^4.2.0+1
   super_sliver_list: ^0.4.1
   flutter_tilt: ^4.0.0
+  liquid_glass_widgets: ^1.15.0
 
   # ---- UI Widgets ----
   sleek_circular_slider: ^2.0.1

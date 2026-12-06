@@ -63,7 +63,7 @@ class ArtworkSourceMenu extends StatefulWidget {
     final knownAlbum = album == UnknownTags.ALBUM ? null : album?.nullifyEmpty();
     final name = knownAlbum ?? title?.nullifyEmpty();
     if (name == null) return fallback;
-    final knownArtist = artist == UnknownTags.ARTIST ? null : artist?.nullifyEmpty();
+    final knownArtist = UnknownTags.isUnknownArtist(artist) ? null : artist?.nullifyEmpty();
     return knownArtist == null ? '$name cover' : '$knownArtist $name cover';
   }
 

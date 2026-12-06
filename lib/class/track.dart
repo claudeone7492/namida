@@ -5,11 +5,11 @@ import 'package:history_manager/history_manager.dart';
 import 'package:playlist_manager/playlist_manager.dart';
 
 import 'package:namida/class/faudiomodel.dart';
-import 'package:namida/class/file_matcher.dart';
 import 'package:namida/class/folder.dart';
 import 'package:namida/class/media_chapter.dart';
 import 'package:namida/class/replay_gain_data.dart';
 import 'package:namida/class/split_config.dart';
+import 'package:namida/class/track_metadata_resolver.dart';
 import 'package:namida/class/video.dart';
 import 'package:namida/controller/directory_index.dart';
 import 'package:namida/controller/indexer_controller.dart';
@@ -787,12 +787,17 @@ class TrackExtended {
     final wrappersJson = json['albumsIdentifiersWrappers'] ?? json['albumIdentifierWrapper'];
     final firstWrapperJson = wrappersJson is List ? wrappersJson.firstOrNull : wrappersJson;
     final mbIdsJson = firstWrapperJson is Map ? firstWrapperJson : null;
+    final resolved = TrackMetadataResolver.resolve(
+      title: json['title'] ?? '',
+      artist: json['originalArtist'] ?? '',
+      filename: path.startsWith('http') ? '' : path.getFilenameWOExt,
+    );
     return TrackExtended.derive(
       splitConfig: splitConfig,
       mbAlbumId: mbIdsJson?['mbAlbumId'] as String? ?? '',
       mbAlbumArtistId: mbIdsJson?['mbAlbumArtistId'] as String? ?? '',
-      title: json['title'] ?? '',
-      originalArtist: json['originalArtist'] ?? '',
+      title: resolved.title,
+      originalArtist: resolved.artist,
       originalAlbum: json['originalAlbum'] ?? json['album'] ?? '',
       albumArtist: json['albumArtist'] ?? '',
       originalGenre: json['originalGenre'] ?? '',
@@ -918,11 +923,11 @@ class TrackExtended {
 
 extension TrackExtUtils on TrackExtended {
   Track asTrack() => isVideo ? Video.explicit(path) : Track.explicit(path);
-  bool get hasUnknownTitle => title == UnknownTags.TITLE;
+  bool get hasUnknownTitle => UnknownTags.isUnknownTitle(title);
   bool get hasUnknownAlbum => originalAlbum == '' || originalAlbum == UnknownTags.ALBUM;
   bool get hasUnknownAlbumArtist => albumArtist == '' || albumArtist == UnknownTags.ALBUMARTIST;
   bool get hasUnknownComposer => composer == '' || composer == UnknownTags.COMPOSER;
-  bool get hasUnknownArtist => artistsList.isEmpty || artistsList.first == UnknownTags.ARTIST;
+  bool get hasUnknownArtist => artistsList.isEmpty || UnknownTags.isUnknownArtist(artistsList.first);
   bool get hasUnknownGenre => genresList.isEmpty || genresList.first == UnknownTags.GENRE;
   bool get hasUnknownStyle => stylesList.isEmpty || stylesList.first == UnknownTags.STYLE;
   static bool hasUnknownMoods(List<String> moods) => moods.isEmpty || moods.first == UnknownTags.MOOD || moods.first == UnknownTags.GENRE; // cuz moods get parsed like genres
@@ -1112,15 +1117,15 @@ extension TrackExtUtils on TrackExtended {
     final newPath = path ?? this.path;
     final newHashKey = TrackExtended.generateHashKeyIfEnabled(path, newPath, this.hashKey);
 
-    var title = TrackExtended._sentOriginal(tag.title, artistsConfig, UnknownTags.TITLE) ?? this.title;
-    var originalArtist = TrackExtended._sentOriginal(tag.artist, artistsConfig, UnknownTags.ARTIST) ?? this.originalArtist;
-    final isTitleUnknown = title == UnknownTags.TITLE;
-    final isArtistUnknown = originalArtist == UnknownTags.ARTIST;
-    if (isTitleUnknown || isArtistUnknown) {
-      final fromFilename = FileMatcher.getTitleAndArtistFromFilename(newPath.getFilenameWOExt);
-      if (isTitleUnknown) title = fromFilename.$1;
-      if (isArtistUnknown) originalArtist = fromFilename.$2;
-    }
+    final rawTitle = TrackExtended._sentOriginal(tag.title, artistsConfig, UnknownTags.TITLE) ?? this.title;
+    final rawArtist = TrackExtended._sentOriginal(tag.artist, artistsConfig, UnknownTags.ARTIST) ?? this.originalArtist;
+    final resolved = TrackMetadataResolver.resolve(
+      title: rawTitle,
+      artist: rawArtist,
+      filename: newPath.startsWith('http') ? '' : newPath.getFilenameWOExt,
+    );
+    final title = resolved.title;
+    final originalArtist = resolved.artist;
     final originalAlbum = TrackExtended._sentOriginal(tag.album, splittersConfigs.albumConfig, UnknownTags.ALBUM) ?? this.originalAlbum;
     final albumArtist = TrackExtended._sentOriginal(tag.albumArtist, artistsConfig, UnknownTags.ALBUMARTIST) ?? this.albumArtist;
     final originalGenre = TrackExtended._sentOriginal(tag.genre, genresConfig, UnknownTags.GENRE) ?? this.originalGenre;

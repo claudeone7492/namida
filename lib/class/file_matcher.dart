@@ -1,5 +1,6 @@
 import 'package:dart_extensions/dart_extensions.dart';
 
+import 'package:namida/class/track_metadata_resolver.dart';
 import 'package:namida/core/constants.dart';
 
 class FileMatcher {
@@ -161,76 +162,9 @@ class FileMatcher {
 
   /// (title, artist)
   static (String, String) getTitleAndArtistFromFilename(String filename) {
-    final filenameWOEx = filename.replaceAll('_', ' ');
-    List<String> titleAndArtist;
-
-    /// preferring to split by [' - '], since there are artists that has '-' in their name.
-    titleAndArtist = _splitOutsideBrackets(filenameWOEx, ' - ') ?? _splitOutsideBrackets(filenameWOEx, '-') ?? filenameWOEx.split(' - ');
-    if (titleAndArtist.length == 1) {
-      titleAndArtist = filenameWOEx.split('-');
-    }
-
-    /// in case splitting produced 2 entries or more, it means its high likely to be [artist - title]
-    /// otherwise [title] will be the [filename] and [artist] will be [Unknown]
-    final title = titleAndArtist.length >= 2 ? titleAndArtist[1].trimAll() : filenameWOEx;
-    final artist = titleAndArtist.length >= 2 ? titleAndArtist[0].trimAll() : UnknownTags.ARTIST;
-
-    final cleanedUpTitle = _stripParenGroups(_stripBracketGroups(title, fallback: title.splitFirst('[').trimAll()));
-    final cleanedUpArtist = _stripParenGroups(_stripBracketGroups(artist, fallback: artist.splitLast(']').trimAll()));
-
-    return (cleanedUpTitle.isEmpty ? filenameWOEx.trimAll() : cleanedUpTitle, cleanedUpArtist.isEmpty ? UnknownTags.ARTIST : cleanedUpArtist);
-  }
-
-  /// `A - B 『C - D』` => `[A, B 『C - D』]`, null when [separator] is only inside brackets or missing.
-  static List<String>? _splitOutsideBrackets(String text, String separator) {
-    if (!text.contains(separator)) return null;
-    List<String>? parts;
-    int depth = 0;
-    int partStart = 0;
-    for (int i = 0; i < text.length; i++) {
-      final codeUnit = text.codeUnitAt(i);
-      final depthChange = _bracketsDepthChange[codeUnit];
-      if (depthChange != null) {
-        if (depth > 0 || depthChange > 0) depth += depthChange;
-      } else if (depth == 0 && text.startsWith(separator, i)) {
-        (parts ??= []).add(text.substring(partStart, i));
-        partStart = i + separator.length;
-        i = partStart - 1;
-      }
-    }
-    if (parts == null) return null;
-    parts.add(text.substring(partStart));
-    return parts;
-  }
-
-  static final _bracketsDepthChange = <int, int>{
-    for (final c in '([{（［｛「『【〔〈《〖〘'.codeUnits) c: 1,
-    for (final c in ')]}）］｝」』】〕〉》〗〙'.codeUnits) c: -1,
-  };
-
-  static final _bracketGroupRegex = RegExp(r'\[[^\]]*\]');
-  static final _parenGroupRegex = RegExp(r'\([^)]*\)');
-
-  /// groups that carry actual identity of the track, ex: `(feat. X)`, `(Slowed Remix)`.
-  static final _meaningfulParenGroupRegex = RegExp(
-    r'\b(?:feat|ft|featuring|remix|rmx|remixed|mix|bootleg|mashup|cover|edit|flip|vip|acoustic|instrumental|version|sped|slowed|nightcore|reverb)\b',
-    caseSensitive: false,
-  );
-
-  /// `[Group] Title [1080p]` => `Title`, keeps the middle when the name starts with a tag.
-  static String _stripBracketGroups(String text, {required String fallback}) {
-    if (!text.contains('[')) return text.trimAll();
-    final stripped = text.replaceAll(_bracketGroupRegex, ' ').trimAll();
-    return stripped.isEmpty ? fallback : stripped;
-  }
-
-  /// `Title (Official Video) (Remix)` => `Title (Remix)`.
-  static String _stripParenGroups(String text) {
-    if (!text.contains('(')) return text;
-    final stripped = text.replaceAllMapped(_parenGroupRegex, (m) {
-      final group = m[0]!;
-      return _meaningfulParenGroupRegex.hasMatch(group) ? group : ' ';
-    }).trimAll();
-    return stripped.isEmpty ? text.trimAll() : stripped;
+    final parsed = TrackMetadataResolver.parseArtistAndTitle(filename, fromFilename: true);
+    if (parsed != null) return (parsed.title, parsed.artist);
+    final title = TrackMetadataResolver.cleanTitle(filename);
+    return (title.isEmpty ? filename.trimAll() : title, UnknownTags.ARTIST);
   }
 }

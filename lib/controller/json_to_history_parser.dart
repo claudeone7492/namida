@@ -1146,7 +1146,7 @@ class JsonToHistoryParser {
           originalArtist: originalArtist,
           config: artistsSplitConfig,
         );
-        final firstArtist = artistsList.firstWhereEff((e) => e != UnknownTags.ARTIST);
+        final firstArtist = artistsList.firstWhereEff((e) => !UnknownTags.isUnknownArtist(e));
         final artistTokens = firstArtist == null ? const <String>{} : SearchMatcher.tokenize(firstArtist);
         final album = trMap.album;
         final albumTokens = album == UnknownTags.ALBUM ? const <String>{} : SearchMatcher.tokenize(album);

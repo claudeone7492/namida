@@ -22,6 +22,7 @@ import 'package:namida/controller/romanizer/romanizer_engine.dart';
 import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/search_sort_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
+import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/dimensions.dart';
 import 'package:namida/core/enums.dart';
@@ -39,6 +40,7 @@ import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/jellyfish.dart';
 import 'package:namida/ui/widgets/lyrics_karaoke_text.dart';
 import 'package:namida/ui/widgets/reorderable_active_items_list.dart';
+import 'package:namida/ui/widgets/settings/bandwidth_settings.dart';
 import 'package:namida/ui/widgets/settings/effects_tiles.dart';
 import 'package:namida/ui/widgets/settings_card.dart';
 import 'package:namida/youtube/widgets/yt_thumbnail.dart';
@@ -296,6 +298,14 @@ class ExtrasSettings extends SettingSubpageProvider {
         aliases: () => [lang.vibration, lang.hapticFeedback],
         keys: [settings.vibrationType],
         tile: (args) => _VibrationTypeTile(
+          bgColor: args.bgColor,
+        ),
+      ),
+    ],
+    [
+      SettingCustom(
+        title: () => Branding.bandwidthSettingTitle,
+        tile: (args) => BandwidthShareTile(
           bgColor: args.bgColor,
         ),
       ),

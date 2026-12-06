@@ -2123,7 +2123,7 @@ class Indexer<T extends Track> {
       config.addSplitTextTo(artists, featArtists);
       return artists;
     }
-    final artists = originalArtist == UnknownTags.ARTIST ? [UnknownTags.ARTIST] : config.splitText(originalArtist, fallback: UnknownTags.ARTIST);
+    final artists = UnknownTags.isUnknownArtist(originalArtist) ? [UnknownTags.ARTIST] : config.splitText(originalArtist, fallback: UnknownTags.ARTIST);
     if (featArtists != null) config.addSplitTextTo(artists, featArtists);
     return artists;
   }
@@ -2607,6 +2607,7 @@ class _IndexerIsolateExecuter {
     final tracksInfoList = <Track>[];
     var allTracksMappedByYTID = <String, List<Track>>{};
     int networkTracksCount = 0;
+    final migrations = <MapEntry<String, Map<String, dynamic>>>[];
 
     try {
       tracksDBManager!.loadEverythingKeyed(
@@ -2617,6 +2618,11 @@ class _IndexerIsolateExecuter {
               item,
               splitConfig: splitconfig,
             );
+            final rawTitle = item['title'] as String? ?? '';
+            final rawArtist = item['originalArtist'] as String? ?? '';
+            if (trExt.title != rawTitle || trExt.originalArtist != rawArtist) {
+              migrations.add(MapEntry(path, trExt.toJsonWithoutPath()));
+            }
             final track = trExt.asTrack();
             allTracksMappedByPath[track.path] = trExt;
             tracksInfoList.add(track);
@@ -2650,6 +2656,10 @@ class _IndexerIsolateExecuter {
         tracksJsonFile.deleteSync();
       }
     } catch (_) {}
+
+    for (final migration in migrations) {
+      tracksDBManager?.put(migration.key, migration.value);
+    }
 
     if (tracksInfoList.isEmpty && allTracksMappedByPath.isEmpty) {
       // -- in case db disk image was malformed for example,

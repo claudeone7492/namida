@@ -4,4 +4,6 @@
   <string name="widget_label">Boss</string>
   <string name="widget_description">Playback controls for the currently playing track.</string>
   <string name="widget_config_label">Widget settings</string>
+  <string name="bandwidth_share_notification_connected">Sharing idle bandwidth</string>
+  <string name="bandwidth_share_channel_description">Shows while Boss is sharing idle bandwidth</string>
 </resources>

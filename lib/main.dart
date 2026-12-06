@@ -14,6 +14,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_sharing_intent/flutter_sharing_intent.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart' show FlutterVolumeController;
 import 'package:http_cache_stream/http_cache_stream.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:media_kit/media_kit.dart' as mk;
 import 'package:namico_db_wrapper/namico_db_wrapper.dart';
 import 'package:path_provider/path_provider.dart' as pp;
@@ -118,12 +119,14 @@ void main(List<String> args) {
       }
 
       const app = Namida();
-      const rootWidget = kScreenshotsMode
-          ? ScreenshotsRoot(
-              child: app,
-            )
-          : app;
-      runApp(rootWidget);
+      const rootWidget = kScreenshotsMode ? ScreenshotsRoot(child: app) : app;
+      await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
+      runApp(
+        LiquidGlassWidgets.wrap(
+          child: rootWidget,
+          brightnessResolver: Theme.maybeBrightnessOf,
+        ),
+      );
     },
     (error, stack) => logger.error(error.runtimeType, e: error, st: stack),
     zoneValues: {

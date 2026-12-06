@@ -46,6 +46,7 @@ import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/eggs/eggs.dart';
 import 'package:namida/ui/widgets/history_listens_navigation.dart';
 import 'package:namida/ui/widgets/library_tab_variant_chip.dart';
+import 'package:namida/ui/widgets/liquid_glass_nav_bar.dart';
 import 'package:namida/ui/widgets/server_cache_widgets.dart';
 import 'package:namida/ui/widgets/settings/customization_settings.dart';
 import 'package:namida/ui/widgets/settings/theme_settings.dart';
@@ -1055,40 +1056,22 @@ class _CustomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.theme;
-    final bottomNavBar = NavigationBarTheme(
-      data: NavigationBarThemeData(
-        backgroundColor: theme.navigationBarTheme.backgroundColor,
-        indicatorColor: Color.alphaBlend(theme.colorScheme.primary.withOpacityExt(0.08), theme.colorScheme.secondaryContainer),
-      ),
-      child: ObxO(
-        rx: settings.libraryTabs,
-        builder: (context, libraryTabs) => ObxO(
-          rx: settings.extra.selectedLibraryTab,
-          builder: (context, selectedLibraryTab) {
-            final navTabs = libraryTabs.toNavTabs();
-            final selectedIndex = selectedLibraryTab.toInt().toIf(0, -1);
-            return NavigationBar(
-              animationDuration: const Duration(seconds: 1),
-              elevation: 22,
-              labelBehavior: navTabs.length >= 8 ? NavigationDestinationLabelBehavior.alwaysHide : NavigationDestinationLabelBehavior.onlyShowSelected,
-              height: 64.0,
-              selectedIndex: selectedIndex,
-              onDestinationSelected: (destinationIndex) {
-                final tab = navTabs[destinationIndex];
-                ScrollSearchController.inst.animatePageController(tab);
-              },
-              destinations: [
-                ...navTabs.mapIndexed(
-                  (e, i) => _NavBarDestination(
-                    tab: e,
-                    isSelected: selectedIndex == i,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+    final bottomNavBar = ObxO(
+      rx: settings.libraryTabs,
+      builder: (context, libraryTabs) => ObxO(
+        rx: settings.extra.selectedLibraryTab,
+        builder: (context, selectedLibraryTab) {
+          final navTabs = libraryTabs.toNavTabs();
+          final selectedIndex = selectedLibraryTab.toInt().toIf(0, -1);
+          return LiquidGlassNavBar(
+            tabs: navTabs,
+            selectedIndex: selectedIndex,
+            onTabSelected: (destinationIndex) {
+              final tab = navTabs[destinationIndex];
+              ScrollSearchController.inst.animatePageController(tab);
+            },
+          );
+        },
       ),
     );
 
@@ -1099,54 +1082,16 @@ class _CustomNavBar extends StatelessWidget {
               animation: animation,
               builder: (context, _) {
                 return Transform.translate(
-                  offset: Offset(0, (kBottomNavigationBarHeight * animation.value).withMinimum(0)),
+                  offset: Offset(
+                    0,
+                    (kBottomNavigationBarHeight * animation.value).withMinimum(
+                      0,
+                    ),
+                  ),
                   child: bottomNavBar,
                 );
               },
             ),
-    );
-  }
-}
-
-class _NavBarDestination extends StatelessWidget {
-  final LibraryTab tab;
-  final bool isSelected;
-
-  const _NavBarDestination({
-    required this.tab,
-    required this.isSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ObxO(
-      rx: settings.includeVideos,
-      builder: (context, includeVideos) {
-        final variants = tab.availableVariants(includeVideos);
-        final hasMenu = variants.isNotEmpty || tab.hasSectionsMenu;
-        final destination = DefaultTextStyle(
-          softWrap: false,
-          overflow: TextOverflow.fade,
-          style: const TextStyle(
-            fontSize: 13.0,
-          ),
-          child: NavigationDestination(
-            icon: Icon(
-              tab.toIcon(),
-              color: isSelected ? AppThemes.selectedNavigationIconColor : null,
-            ),
-            label: tab.toShortText(),
-            tooltip: hasMenu ? '' : null,
-          ),
-        );
-        if (!hasMenu) return destination;
-        return LibraryTabVariantsPopup(
-          tab: tab,
-          variants: variants,
-          openOnTap: false,
-          child: destination,
-        );
-      },
     );
   }
 }

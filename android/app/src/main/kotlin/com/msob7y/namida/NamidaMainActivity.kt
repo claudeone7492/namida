@@ -22,10 +22,14 @@ import androidx.annotation.NonNull
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
+import com.msob7y.namida.bandwidth.BandwidthShareBridge
+import com.msob7y.namida.bandwidth.BandwidthStatusStreamHandler
+import com.msob7y.namida.bandwidth.PeerShare
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.util.ViewUtils
 import java.io.File
@@ -68,6 +72,14 @@ class NamidaMainActivity : FlutterActivity() {
 
 
     registerNamidaChannels(flutterEngine)
+    MethodChannel(
+      flutterEngine.dartExecutor.binaryMessenger,
+      "namida/bandwidth_share",
+    ).setMethodCallHandler(BandwidthShareBridge(applicationContext))
+    EventChannel(
+      flutterEngine.dartExecutor.binaryMessenger,
+      "namida/bandwidth_share/status",
+    ).setStreamHandler(BandwidthStatusStreamHandler())
     if (isAttachingToRunningEngine) channel.invokeMethod("onActivityAttached", null)
   }
 
@@ -444,6 +456,7 @@ class NamidaMainActivity : FlutterActivity() {
       pendingSafAccessPath = null
     }
     super.onResume()
+    PeerShare.resumeIfOptedIn(this)
   }
 
   override fun onPostResume() {

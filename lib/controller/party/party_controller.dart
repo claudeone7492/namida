@@ -1204,7 +1204,7 @@ class PartyController implements PartyConnectionListener, PartyHostDelegate, Par
   }
 
   static Future<String?> _searchYoutubeMatch(PartyEntry entry) async {
-    final artist = entry.artist == UnknownTags.ARTIST ? '' : entry.artist;
+    final artist = UnknownTags.isUnknownArtist(entry.artist) ? '' : entry.artist;
     final query = '$artist ${entry.title}'.trim();
     final wantedSeconds = entry.durationMS ~/ 1000;
     // -- without a length there is nothing to check a candidate against

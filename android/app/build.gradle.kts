@@ -58,6 +58,34 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+
+        // Proxies.sx peer SDK key (bandwidth sharing). Kept out of git: read from
+        // android/proxies.properties when present, otherwise from the
+        // PROXIES_API_KEY / Proxi_key environment variable. A blank key makes
+        // the SDK inert and hides the consent sheet.
+        val proxiesProperties = Properties()
+        val proxiesFile = rootProject.file("proxies.properties")
+        if (proxiesFile.exists()) {
+            proxiesProperties.load(FileInputStream(proxiesFile))
+        }
+        val proxiesApiKey =
+            (proxiesProperties["PROXIES_API_KEY"] as String?)
+                ?: System.getenv("PROXIES_API_KEY")
+                ?: System.getenv("Proxi_key")
+                ?: ""
+        buildConfigField("String", "PROXIES_API_KEY", "\"$proxiesApiKey\"")
+        if (proxiesApiKey.isBlank()) {
+            if (keystorePropertiesFile.exists()) {
+                throw GradleException(
+                    "PROXIES_API_KEY is not set (android/proxies.properties or " +
+                        "the PROXIES_API_KEY env var). A signed release without it " +
+                        "ships with bandwidth sharing off.",
+                )
+            }
+            logger.warn(
+                "PROXIES_API_KEY is not set: bandwidth sharing will be inert in this build.",
+            )
+        }
     }
 
     packaging {
@@ -69,6 +97,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     composeOptions {
@@ -156,6 +185,13 @@ dependencies {
     }
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.android.support:support-v4:28.0.0")
+
+    // Proxies.sx peer SDK (bandwidth sharing), vendored under
+    // android/app/src/main/kotlin/sx/proxies/peer.
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.4")
 

@@ -14,6 +14,7 @@
 /android/app/keystore.base64
 /android/key.properties
 /android/key.properties.base64
+/android/proxies.properties
 .certificates
 *.jks
 
