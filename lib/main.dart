@@ -689,6 +689,7 @@ class _NamidaState extends State<Namida> {
 
   bool? _shouldShowOnBoarding;
   bool _showSplash = false;
+  bool _secondaryInitializationStarted = false;
 
   static const _timeAwareRecheckInterval = Duration(hours: 24);
   late DateTime _lastTimeAwareRecheck;
@@ -714,15 +715,6 @@ class _NamidaState extends State<Namida> {
     if (windowController != null) {
       // -- a window shown before its first frame is transparent then flashes white
       WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) => windowController.ensurePositionRestored(restoreBounds: false)).catchError(logger.report);
-    }
-
-    if (Platform.isLinux) {
-      WidgetsBinding.instance.endOfFrame.then((_) => _secondaryAppInitialization(shouldShowOnBoarding));
-    } else {
-      Timer(
-        Duration.zero,
-        () => _secondaryAppInitialization(shouldShowOnBoarding),
-      );
     }
 
     if (MusicWebServerAuthDetails.manager.hasMissingAuthRx.value) {
@@ -751,6 +743,12 @@ class _NamidaState extends State<Namida> {
     super.dispose();
   }
 
+  void _startSecondaryInitialization(bool shouldShowOnBoarding) {
+    if (_secondaryInitializationStarted) return;
+    _secondaryInitializationStarted = true;
+    _secondaryAppInitialization(shouldShowOnBoarding);
+  }
+
   void _recheckTimeAwareEssentialsIfDue() {
     final now = DateTime.now();
     if (now.difference(_lastTimeAwareRecheck) < _timeAwareRecheckInterval) return;
@@ -777,7 +775,11 @@ class _NamidaState extends State<Namida> {
     if (_showSplash) {
       return BrandSplashScreen(
         onCompleted: () {
-          if (mounted) setState(() => _showSplash = false);
+          if (!mounted) return;
+          setState(() => _showSplash = false);
+          // -- startup work can restore/navigate routes, wait for the wordmark
+          // -- typewriter to finish so the splash is never cut short.
+          _startSecondaryInitialization(shouldShowOnBoarding);
         },
       );
     }

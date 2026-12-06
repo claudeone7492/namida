@@ -26,7 +26,7 @@ class TrackMetadataResolver {
     required String artist,
     required String filename,
   }) {
-    var resolvedTitle = title.trimAll();
+    var resolvedTitle = _stripDates(title.trimAll());
     var resolvedArtist = artist.trimAll();
     String? filenameTitle;
 
@@ -124,8 +124,24 @@ class TrackMetadataResolver {
 
   static String _cleanPart(String text) {
     final withoutBrackets = _stripBracketGroups(text, fallback: text.splitFirst('[').trimAll());
-    return _stripParenGroups(withoutBrackets).trimAll();
+    return _stripDates(_stripParenGroups(withoutBrackets)).trimAll();
   }
+
+  /// Removes calendar dates from a display title. Release dates belong in the
+  /// year/date metadata fields, not in the song name.
+  static String _stripDates(String text) {
+    var result = text;
+    for (final pattern in _datePatterns) {
+      result = result.replaceAll(pattern, ' ').trimAll();
+    }
+    return result.isEmpty ? text : result;
+  }
+
+  static final _datePatterns = [
+    RegExp(r'(?:^|\s)[-–—|]?\s*(?:19|20)\d{2}[-_./](?:0?[1-9]|1[0-2])[-_./](?:0?[1-9]|[12]\d|3[01])(?=\s|$)', caseSensitive: false),
+    RegExp(r'(?:^|\s)[-–—|]?\s*(?:0?[1-9]|[12]\d|3[01])[-_./](?:0?[1-9]|1[0-2])[-_./](?:19|20)\d{2}(?=\s|$)', caseSensitive: false),
+    RegExp(r'(?:^|\s)[-–—|]?\s*(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?=\s|$)', caseSensitive: false),
+  ];
 
   /// `A - B 『C - D』` => `[A, B 『C - D』]`, null when [separator] is only inside brackets or missing.
   static List<String>? _splitOutsideBrackets(String text, String separator) {

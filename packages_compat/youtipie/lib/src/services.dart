@@ -51,9 +51,9 @@ import '../class/videos/missing_video_info.dart';
 import '../class/videos/video_info.dart';
 import '../class/videos/video_result.dart';
 import '../class/youtipie_feed/playlist_info_item_user.dart';
-import '../class/youtipie_feed/user_channel_info.dart';
 import '../core/enum.dart';
 import '../core/http.dart';
+import 'youtube_backend.dart';
 
 class CacheBuilder {
   const CacheBuilder();
@@ -105,11 +105,11 @@ class ChannelThumbnailCache {
 class CipherService {
   const CipherService();
 
-  bool get isPrepared => false;
+  bool get isPrepared => true;
   String? get jsPlayerVersion => null;
   int? get signatureTimestamp => null;
   bool get didFailedToExtractJsCode => false;
-  Future<bool> prepareJSPlayer({required String cacheDirectoryPath}) async => false;
+  Future<bool> prepareJSPlayer({required String cacheDirectoryPath}) async => true;
 }
 
 class PoTokenService {
@@ -125,7 +125,7 @@ class SessionFailureReport {
   const SessionFailureReport();
 
   DateTime? get date => null;
-  String toText() => 'YouTube disabled in Namida LX build';
+  String toText() => 'YouTube session unavailable';
 }
 
 class VideoService {
@@ -135,7 +135,13 @@ class VideoService {
     required String videoId,
     required RelatedVideosRequestParams relatedVideosParams,
     ExecuteDetails? details,
-  }) async => null;
+  }) async {
+    try {
+      return await YoutubeBackend.fetchVideoPage(videoId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<YoutiPieRelatedVideosResult?> fetchRelatedVideos({
     required String videoId,
@@ -143,9 +149,17 @@ class VideoService {
     required bool preferMix,
     required RelatedVideosRequestParams relatedVideosParams,
     ExecuteDetails? details,
-  }) async => null;
+  }) async {
+    try {
+      return await YoutubeBackend.fetchRelatedVideos(videoId, userPersonalized);
+    } catch (_) {
+      return null;
+    }
+  }
 
-  Future<VideoStreamsResult?> fetchVideoStreams({required String id, required InnertubeClients client, ExecuteDetails? details}) async => null;
+  Future<VideoStreamsResult?> fetchVideoStreams({required String id, required InnertubeClients client, ExecuteDetails? details}) async {
+    return YoutubeBackend.fetchStreams(id, client);
+  }
   Future<HlsMasterPlaylist?> fetchHlsMasterPlaylist(String masterUrl) async => null;
   Future<File?> fetchMusicVideoThumbnailToFile({required String id, required String filePath}) async => null;
 
@@ -159,7 +173,13 @@ class VideoService {
 class PlaylistService {
   const PlaylistService();
 
-  Future<YoutiPiePlaylistResult?> fetchPlaylist({required String playlistId, ExecuteDetails? details}) async => null;
+  Future<YoutiPiePlaylistResult?> fetchPlaylist({required String playlistId, ExecuteDetails? details}) async {
+    try {
+      return await YoutubeBackend.fetchPlaylist(playlistId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<YoutiPieMixPlaylistResult?> getMixPlaylist({
     required String videoId,
@@ -224,14 +244,34 @@ class UserPlaylistService {
 class ChannelService {
   const ChannelService();
 
-  Future<YoutiPieChannelPageResult?> fetchChannelPage({required String? channelId, String? handle, ExecuteDetails? details}) async => null;
-  Future<ChannelPageAbout?> fetchChannelAbout({required YoutiPieChannelPageResult channel, ExecuteDetails? details}) async => null;
+  Future<YoutiPieChannelPageResult?> fetchChannelPage({required String? channelId, String? handle, ExecuteDetails? details}) async {
+    try {
+      return await YoutubeBackend.fetchChannelPage(channelId: channelId, handle: handle);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<ChannelPageAbout?> fetchChannelAbout({required YoutiPieChannelPageResult channel, ExecuteDetails? details}) async {
+    try {
+      return await YoutubeBackend.fetchChannelAbout(channel.id);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<YoutiPieChannelTabResult?> fetchChannelTab({
     required String channelId,
     required ChannelTab tab,
     YoutiPieItemsSort? sort,
     ExecuteDetails? details,
-  }) async => null;
+  }) async {
+    try {
+      return await YoutubeBackend.fetchChannelTab(channelId);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<({bool isNowSubbed, ChannelNotifications? newNotificationStatus})?> changeSubscribeStatus({
     required YoutiPieChannelInfo? mainChannelInfo,
@@ -319,7 +359,13 @@ class CommentService {
 class FeedService {
   const FeedService();
 
-  Future<YoutiPieFeedResult?> fetchFeed({ExecuteDetails? details}) async => null;
+  Future<YoutiPieFeedResult?> fetchFeed({ExecuteDetails? details}) async {
+    try {
+      return await YoutubeBackend.fetchFeed();
+    } catch (_) {
+      return null;
+    }
+  }
   Future<YoutiPieNotificationResult?> fetchNotifications({ExecuteDetails? details, required bool useNewExtractor}) async => null;
 }
 
@@ -344,14 +390,26 @@ class FeedbackService {
 class SearchService {
   const SearchService();
 
-  Future<List<SearchSuggestionInfo>?> getSuggestions(String query, {ExecuteDetails? details}) async => const [];
+  Future<List<SearchSuggestionInfo>?> getSuggestions(String query, {ExecuteDetails? details}) async {
+    try {
+      return await YoutubeBackend.getSuggestions(query);
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Future<YoutiPieSearchResult?> search(
     String query, {
     required YoutiPieSearchFilters filters,
     required bool peopleAlsoWatched,
     ExecuteDetails? details,
-  }) async => null;
+  }) async {
+    try {
+      return await YoutubeBackend.search(query, filters);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class HashtagService {

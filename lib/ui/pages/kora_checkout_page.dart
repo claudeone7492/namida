@@ -35,7 +35,6 @@ class KoraCheckoutPage extends StatefulWidget {
 
 class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
   HttpServer? _server;
-  InAppWebViewController? _controller;
   _KoraCheckoutStatus _status = _KoraCheckoutStatus.loading;
   String? _error;
   bool _handled = false;
@@ -94,7 +93,7 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
 
   String _buildHtml() {
     final amount = widget.amount;
-    final currency = Branding.koraCurrency;
+    const currency = Branding.koraCurrency;
     final key = jsonEncode(Branding.koraActivePublicKey);
     final reference = jsonEncode(_reference);
     final customerName = jsonEncode(Branding.koraCustomerName);
@@ -252,7 +251,6 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
   void _retry() {
     _handled = false;
     _verifying = false;
-    _controller = null;
     setState(() {
       _status = _KoraCheckoutStatus.loading;
       _error = null;
@@ -356,7 +354,6 @@ class _KoraCheckoutPageState extends State<KoraCheckoutPage> {
             useShouldOverrideUrlLoading: true,
           ),
           onWebViewCreated: (controller) {
-            _controller = controller;
             controller.addJavaScriptHandler(
               handlerName: 'koraSuccess',
               callback: (args) => _onCheckoutSuccess(),

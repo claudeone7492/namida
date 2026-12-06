@@ -637,6 +637,17 @@ class TrackExtended {
     return newPath.toFastHashKey();
   }
 
+  /// Albums without a tag fall back to the folder that contains the file, so
+  /// loose/local music is grouped under a real name instead of "Unknown Album".
+  static String _albumOrFolder(String album, String path) {
+    final normalized = album.trimAll();
+    if (normalized.isNotEmpty && normalized != UnknownTags.ALBUM) return normalized;
+    if (path.startsWith('http')) return normalized.isEmpty ? UnknownTags.ALBUM : normalized;
+    final folder = path.getDirectoryPath.splitLast(Platform.pathSeparator).trimAll();
+    if (folder.isNotEmpty && folder != '.' && folder != Platform.pathSeparator) return folder;
+    return normalized.isEmpty ? UnknownTags.ALBUM : normalized;
+  }
+
   factory TrackExtended.derive({
     required SplitArtistGenreConfigsWrapper splitConfig,
     required String mbAlbumId,
@@ -694,7 +705,8 @@ class TrackExtended {
     final artistsConfig = splitConfig.artistsConfig;
     final genresConfig = splitConfig.genresConfig;
     final generalConfig = splitConfig.generalConfig;
-    final albumsList = Indexer.splitAlbum(originalAlbum, tagged: multiValues?.albums, config: splitConfig.albumConfig);
+    final resolvedAlbum = _albumOrFolder(originalAlbum, path);
+    final albumsList = Indexer.splitAlbum(resolvedAlbum, tagged: multiValues?.albums, config: splitConfig.albumConfig);
     // -- rows indexed before `yearText` existed only have the number
     final albumYear = yearText.isEmpty && year > 0 ? year.toString() : yearText;
     return TrackExtended(
@@ -706,7 +718,7 @@ class TrackExtended {
         tagged: multiValues?.artists,
         config: artistsConfig,
       ),
-      originalAlbum: originalAlbum,
+      originalAlbum: resolvedAlbum,
       albumsList: albumsList,
       albumArtist: albumArtist,
       albumArtistsList: Indexer.splitAlbumArtist(albumArtist, tagged: multiValues?.albumArtists, config: artistsConfig),
@@ -1126,7 +1138,10 @@ extension TrackExtUtils on TrackExtended {
     );
     final title = resolved.title;
     final originalArtist = resolved.artist;
-    final originalAlbum = TrackExtended._sentOriginal(tag.album, splittersConfigs.albumConfig, UnknownTags.ALBUM) ?? this.originalAlbum;
+    final originalAlbum = TrackExtended._albumOrFolder(
+      TrackExtended._sentOriginal(tag.album, splittersConfigs.albumConfig, UnknownTags.ALBUM) ?? this.originalAlbum,
+      newPath,
+    );
     final albumArtist = TrackExtended._sentOriginal(tag.albumArtist, artistsConfig, UnknownTags.ALBUMARTIST) ?? this.albumArtist;
     final originalGenre = TrackExtended._sentOriginal(tag.genre, genresConfig, UnknownTags.GENRE) ?? this.originalGenre;
     final originalStyle = TrackExtended._sentOriginal(tag.style, genresConfig, UnknownTags.STYLE) ?? this.originalStyle;

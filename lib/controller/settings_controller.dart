@@ -433,7 +433,7 @@ class _SettingsController extends _SettingsKeysWriter {
       TrackTilePosition.row2Item2: TrackTileItem.none,
       TrackTilePosition.row2Item3: TrackTileItem.none,
       TrackTilePosition.row3Item1: TrackTileItem.album,
-      TrackTilePosition.row3Item2: isKuru ? TrackTileItem.firstListenDate : TrackTileItem.year,
+      TrackTilePosition.row3Item2: TrackTileItem.none,
       TrackTilePosition.row3Item3: TrackTileItem.none,
       TrackTilePosition.rightItem1: TrackTileItem.duration,
       TrackTilePosition.rightItem2: TrackTileItem.none,

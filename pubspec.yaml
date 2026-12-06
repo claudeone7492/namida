@@ -9,6 +9,8 @@ environment:
 
 dependency_overrides:
   intl: ^0.20.2
+  # -- youtube_explode_dart still constrains xml ^6; the APIs it uses are stable in 7.
+  xml: ^7.0.1
   # -- ffmpeg_kit_extended_flutter needs 2.x, mecab_for_dart & android_libcpp_shared still ask for 1.x.
   # -- their hooks build fine on 2.x, which only stopped OS/Architecture working in const maps and sets.
   code_assets: ^2.1.0

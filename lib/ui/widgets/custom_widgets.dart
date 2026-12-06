@@ -5565,9 +5565,9 @@ class NamidaSupportButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NamidaButton(
-      icon: Broken.heart,
+      icon: Broken.coffee,
       iconWidget: iconWidget,
-      text: title ?? lang.support,
+      text: title ?? Branding.buyMeACoffee,
       onTap: () async {
         if (closeDialog) await NamidaNavigator.inst.closeDialog();
         await KoraCheckout.start();

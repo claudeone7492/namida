@@ -347,12 +347,12 @@ class _AboutPageState extends State<AboutPage> {
           ),
           SettingsCard(
             icon: Broken.heart_circle,
-            title: lang.donate,
-            subtitle: Branding.localize(lang.donateSubtitle),
+            title: Branding.supportTheApp,
+            subtitle: Branding.buyMeACoffee,
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: NamidaSupportButton(
-                title: lang.support,
+                title: Branding.buyMeACoffee,
                 closeDialog: false,
               ),
             ),

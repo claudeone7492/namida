@@ -863,7 +863,11 @@ class TrackTileManager {
     TrackTileItem.styles: (track, _) => track.originalStyle,
     TrackTileItem.languages: (track, _) => track.languagesList.join(', '),
     TrackTileItem.duration: (track, _) => track.durationMS.milliSecondsLabel,
-    TrackTileItem.year: (track, _) => track.year.yearFormatted,
+    TrackTileItem.year: (_, _) => '',
+    TrackTileItem.dateAdded: (_, _) => '',
+    TrackTileItem.dateModified: (_, _) => '',
+    TrackTileItem.dateModifiedDate: (_, _) => '',
+    TrackTileItem.dateModifiedClock: (_, _) => '',
     TrackTileItem.trackNumber: (track, _) => track.trackNo.toString(),
     TrackTileItem.discNumber: (track, _) => track.discNo.toString(),
     TrackTileItem.fileNameWOExt: (track, _) => track.filenameWOExt,
@@ -874,7 +878,6 @@ class TrackTileManager {
     TrackTileItem.channels: (track, _) => track.channels.channelToLabel,
     TrackTileItem.comment: (track, _) => track.comment,
     TrackTileItem.composer: (track, _) => track.composer,
-    TrackTileItem.dateAdded: (track, _) => track.dateAdded.dateFormatted,
     TrackTileItem.format: (track, _) => track.format.toUpperCase(),
     TrackTileItem.sampleRate: (track, _) => '${track.sampleRate}Hz',
     TrackTileItem.bitDepth: (track, _) => '${track.bits} bit',
@@ -882,19 +885,6 @@ class TrackTileManager {
     TrackTileItem.bpm: (track, _) => '${track.bpm ?? 0} BPM',
     TrackTileItem.size: (track, _) => track.size.fileSizeFormatted,
     TrackTileItem.bitrate: (track, _) => "${(track.bitrate)} kb/s",
-    TrackTileItem.dateModified: (track, _) {
-      final finalDate = track.dateModified.dateFormatted;
-      final finalClock = track.dateModified.clockFormatted;
-      return '$finalDate, $finalClock';
-    },
-    TrackTileItem.dateModifiedClock: (track, _) {
-      final finalClock = track.dateModified.clockFormatted;
-      return finalClock;
-    },
-    TrackTileItem.dateModifiedDate: (track, _) {
-      final finalDate = track.dateModified.dateFormatted;
-      return finalDate;
-    },
     // -- stats
     TrackTileItem.rating: (track, _) => "${track.effectiveRating}%",
     TrackTileItem.moods: (track, _) => track.effectiveMoods.join(', '),

@@ -119,9 +119,9 @@ class Branding {
   static const List<int> koraSupportAmounts = [500, 1000, 2000, 5000, 10000];
   static const int koraDefaultAmount = 1000;
 
-  static const String koraSupportTitle = 'Support $appName';
+  static const String koraSupportTitle = 'Support';
   static const String koraSupportSubtitle =
-      'Support $appName with a one-time payment.';
+      'Enjoying $appName?';
   static const String koraSupportNarration = 'Support $appName';
   static const String koraPoweredBy = 'Powered by Kora';
 
@@ -155,25 +155,14 @@ class Branding {
   static bool get isKoraVerificationConfigured =>
       koraActiveSecretKey.isNotEmpty;
 
-  // ---- Opt-in bandwidth sharing ----
+  // ---- Support screen ----
 
-  static const String bandwidthConsentTitle = 'Share idle bandwidth';
-  static const String bandwidthConsentBody =
-      '$appName can share a small amount of unused internet bandwidth while you are not using the app. You earn rewards for what is shared.';
-  static const String bandwidthConsentNote =
-      'Sharing runs in the background with a visible notification. You can stop it at any time in Settings > Extras.';
-  static const String bandwidthAccept = 'Accept';
-  static const String bandwidthDecline = 'Not now';
-  static const String bandwidthSettingTitle = 'Share idle bandwidth';
-  static const String bandwidthSettingSubtitle =
-      'Earn rewards from unused bandwidth';
-  static const String bandwidthStatusStopped = 'Stopped';
-  static const String bandwidthStatusConnecting = 'Connecting';
-  static const String bandwidthStatusConnected = 'Connected';
-  static const String bandwidthStatusError = 'Failed';
-  static const String bandwidthBatteryTitle = 'Allow background sharing';
-  static const String bandwidthBatterySubtitle =
-      'Exempt $appName from battery optimisation so sharing can restart after a reboot.';
+  static const String supportTitle = 'Support';
+  static const String supportTheApp = 'Support the app';
+  static const String buyMeACoffee = 'Buy me a coffee';
+  static const String supportHeading = 'Enjoying $appName?';
+  static const String supportBlurb =
+      '$appName is free and ad-free. If it\'s earned a spot on your home screen, a small tip keeps it growing — new features, fixes and faster updates. Every bit genuinely helps. Thank you! ♥';
 
   // ---- In-app updates ----
 
