@@ -321,7 +321,7 @@ flutter_native_splash:
   android_12:
     color: "#fff5eb"
     color_dark: "#161212"
-    image: assets/logos/logo.png
+    image: assets/logos/logo_splash.png
 
 flutter:
   generate: true
@@ -361,7 +361,7 @@ msix_config:
   display_name: Boss
   publisher_display_name: Boss
   identity_name: com.msob7y.namida
-  logo_path: assets/logos/logo.png
+  logo_path: assets/logos/logo_square.png
   capabilities: musicLibrary, videosLibrary, internetClient
   # certificate_path: .certificates\CERTIFICATE.pfx
   install_certificate: true

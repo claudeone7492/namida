@@ -11,6 +11,7 @@ import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/branding.dart';
+import 'package:namida/core/color_grading.dart';
 import 'package:namida/core/extensions.dart';
 import 'package:namida/core/ntheme.dart';
 import 'package:namida/core/translations/language.dart';
@@ -1331,9 +1332,6 @@ abstract class NamidaJellys {
     dark: Color(0xFF0E2A4D),
   );
 
-  // -- luminance weights, so the recolor keeps the artwork's own shading
-  static const _lumR = 0.2126, _lumG = 0.7152, _lumB = 0.0722;
-
   static final _tintFilters = <(int, double, double), ColorFilter>{};
 
   /// Recolors the blue-ish artwork into a [tint]-toned duotone.
@@ -1349,28 +1347,7 @@ abstract class NamidaJellys {
     final cached = _tintFilters[key];
     if (cached != null) return cached;
     if (_tintFilters.length >= 24) _tintFilters.clear(); // -- themes change, the map shouldn't grow forever
-    return _tintFilters[key] = _buildTintFilter(tint, strength, opacity);
-  }
-
-  static ColorFilter _buildTintFilter(Color tint, double strength, double opacity) {
-    final dark = Color.lerp(tint, Colors.black, 0.5)!;
-    final light = Color.lerp(tint, Colors.white, 0.72)!;
-    final s = strength.clampDouble(0.0, 1.0);
-    final identity = 1 - s;
-
-    List<double> row(double darkChannel, double lightChannel, int channelIndex) {
-      final span = (lightChannel - darkChannel) * s;
-      final values = [_lumR * span, _lumG * span, _lumB * span, 0.0, darkChannel * 255 * s];
-      values[channelIndex] += identity;
-      return values;
-    }
-
-    return ColorFilter.matrix([
-      ...row(dark.r, light.r, 0),
-      ...row(dark.g, light.g, 1),
-      ...row(dark.b, light.b, 2),
-      0.0, 0.0, 0.0, opacity, 0.0, //
-    ]);
+    return _tintFilters[key] = ColorGrading.duotone(tint, strength: strength, opacity: opacity);
   }
 
   /// Every [NamidaJellyLayer] decodes to its own share of this, so they all land on
