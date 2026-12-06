@@ -42,6 +42,13 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Build the test APK and expose the main activity
+        env:
+          PROXIES_API_KEY: ${{ secrets.PROXIES_API_KEY || 'ci-test-key' }}
+        run: |
+          python3 scripts/prepare_ci_launcher.py
+          flutter build apk --debug --target-platform android-x64
+
       - name: Run app on emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
