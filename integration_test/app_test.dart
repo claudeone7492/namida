@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'package:namida/controller/player_controller.dart';
+import 'package:namida/core/bandwidth/bandwidth_share.dart';
 import 'package:namida/core/icon_fonts/broken_icons.dart';
 import 'package:namida/main.dart' as app;
 import 'package:namida/youtube/controller/youtube_info_controller.dart';
@@ -38,6 +39,12 @@ void main() {
       await tester.tap(continueButton.last);
       await pumpFor(tester, const Duration(seconds: 12));
     }
+
+    final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data).whereType<String>().toList();
+    print('visible text after startup: $texts');
+    print('bandwidth: supported=${BandwidthShare.inst.supported} available=${BandwidthShare.inst.available} '
+        'answered=${BandwidthShare.inst.answeredConsent} enabled=${BandwidthShare.inst.enabled} '
+        'status=${BandwidthShare.inst.status}');
 
     // The cookie card is the regression: it must render before anything else.
     final accept = find.text('Accept');

@@ -66,13 +66,16 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            set +e
             adb install -r build/app/outputs/flutter-apk/app-debug.apk
             adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_AUDIO || true
             adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_VIDEO || true
             adb shell pm grant com.msob7y.namida.debug android.permission.READ_MEDIA_IMAGES || true
             adb shell pm grant com.msob7y.namida.debug android.permission.POST_NOTIFICATIONS || true
             flutter test integration_test/app_test.dart -d emulator-5554 --dart-define=CI_TEST=true
+            test_status=$?
             adb exec-out screencap -p > emulator-final.png
+            exit $test_status
 
       - name: Upload emulator screenshot
         if: always()
