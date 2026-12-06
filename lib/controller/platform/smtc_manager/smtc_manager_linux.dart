@@ -18,6 +18,7 @@ class _SMTCManagerLinux extends NamidaSMTCManager {
       PlaybackStatus.playing => PlaybackStatus.playing,
       PlaybackStatus.paused => PlaybackStatus.paused,
       PlaybackStatus.stopped => PlaybackStatus.paused, // paused, to keep it shown
+      _ => PlaybackStatus.paused,
     };
     instance.metadata = instance.metadata;
     instance.canPlay = true;

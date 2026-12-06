@@ -53,6 +53,7 @@ class SubtitleOverlay extends StatelessWidget {
                   ),
           ),
         ),
+        _ => const SizedBox.shrink(),
       },
     );
   }

@@ -117,6 +117,7 @@ class _ServerCacheTaskRing extends StatelessWidget {
               );
             },
           ),
+          _ => const SizedBox.shrink(),
         },
       ),
     );
