@@ -55,13 +55,26 @@ Three defects made the streaming side hang with no metadata and no playback:
    available (`playability: ok`, `audioStreams: 0`). The audio pipeline then had
    nothing to play and failed silently. The fast path now requires audio-only
    streams; otherwise the manifest fallback supplies them.
+4. InnerTube audio urls with an untransformed `n` answer 403 on googlevideo, and
+   the player went silent with a perfectly valid-looking result. The top audio
+   url is now probed with a two-byte range request; when it is not playable the
+   manifest tracks (resolved `n`) are used instead.
+5. `YoutiPieVideoThumbnail.mix`/`mixLow` were empty stubs returning `const []`.
+   Any thumbnail without an info-derived url (notification-only Boss tracks,
+   cached lists) produced no links at all and the downloader returned null, so
+   no cover art was ever written. Both now build `i.ytimg.com` urls, best
+   quality first, with `hqdefault` as the always-present fallback.
 
 Verification (`test/boss_stream_probe_test.dart`, real network):
 
 - Audiomack: signed URL resolved (`music.audiomack.com`), 206 audio/mp4.
 - YouTube metadata: 83-107 ms (previously never completed).
-- `fetchStreams`: `ok`, 2 audio + 13 video + 1 mixed in ~0.9 s.
+- `fetchStreams`: `ok`, 2 audio + 13 video + 1 mixed in ~0.9-1.4 s.
 - Resolved audio URL: HTTP 206, `application/vnd.apple.mpegurl`.
+- Audio handler play path (`YoutiPie.video.fetchVideoStreams` ->
+  `YoutubeController.getPreferredAudioStream` -> `buildUrl`): 206 in 3/3 runs.
+- Thumbnail builder: `test/thumbnail_urls_test.dart` passes; all five ytimg
+  sizes answer 200 for the catalog ids.
 
 ## Not done
 
