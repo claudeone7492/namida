@@ -6,6 +6,8 @@ import 'package:youtipie/youtipie.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 import 'package:youtipie/src/innertube_meta.dart';
 
+import 'package:namida/youtube/controller/youtube_controller.dart';
+
 void main() {
   test('audiomack resolves a fresh stream', () async {
     const path = 'https://audiomack.com/boss_blingzs/song/eziukwu?boss_id=79887778';
@@ -104,4 +106,45 @@ void main() {
       print('MANIFEST failed ${e.runtimeType} ms=${sw.elapsedMilliseconds}');
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('audio handler play path resolves a playable url', () async {
+    const id = 'CCHdMIEGaaM';
+    final sw = Stopwatch()..start();
+    final res = await YoutiPie.video.fetchVideoStreams(
+      id: id,
+      client: InnertubeClients.tv_samsung,
+      details: ExecuteDetails.kForceRequest,
+    ).timeout(const Duration(seconds: 60));
+    final audios = res?.audioStreams ?? const <AudioStream>[];
+    AudioStream? chosen;
+    try {
+      chosen = YoutubeController.getPreferredAudioStream(audios);
+    } catch (_) {
+      chosen = audios.where((e) => !e.isWebm).firstOrNull ?? audios.firstOrNull;
+    }
+    final url = chosen?.buildUrl();
+    // ignore: avoid_print
+    print('PLAYPATH status=${res?.playability.status} audios=${audios.length} '
+        'chosen=${chosen?.itag}/${chosen?.bitrate} url=${url != null} ms=${sw.elapsedMilliseconds}');
+    expect(res, isNotNull);
+    expect(audios, isNotEmpty, reason: 'audio handler would have nothing to play');
+    expect(url, isNotNull, reason: 'chosen stream has no url');
+    final status = await _httpStatus(url!);
+    // ignore: avoid_print
+    print('PLAYPATH url status=$status host=${url.host}');
+    expect(status, anyOf(200, 206));
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}
+
+Future<int> _httpStatus(Uri uri) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final request = await client.getUrl(uri);
+    request.headers.set('range', 'bytes=0-1023');
+    final response = await request.close().timeout(const Duration(seconds: 30));
+    await response.drain<void>();
+    return response.statusCode;
+  } finally {
+    client.close(force: true);
+  }
 }

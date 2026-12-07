@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:youtube_explode_dart/src/reverse_engineering/challenges/js_challenge.dart' as yte_challenge;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
@@ -186,6 +188,24 @@ StreamInfoItem _searchVideo(yte.SearchVideo video) {
   );
 }
 
+/// Range request against a stream URL. Cheap (two bytes) and decisive: a URL
+/// with an untransformed `n` answers 403 here and would fail in the player.
+Future<bool> _isPlayableUrl(String? url) async {
+  if (url == null || url.isEmpty) return false;
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  try {
+    final request = await client.getUrl(Uri.parse(url));
+    request.headers.set('range', 'bytes=0-1');
+    final response = await request.close().timeout(const Duration(seconds: 8));
+    await response.drain<void>();
+    return response.statusCode == 200 || response.statusCode == 206;
+  } catch (_) {
+    return false;
+  } finally {
+    client.close(force: true);
+  }
+}
+
 AudioStream _audioStream(yte.AudioStreamInfo stream, Duration? duration) {
   final codec = stream.codec.parameters['codecs'] ?? stream.codec.mimeType;
   return AudioStream(
@@ -259,7 +279,11 @@ class YoutubeBackend {
     // asks for audio streams, finds none, and the screen stays silent with no
     // error. Only take the fast path when audio-only streams came back; the
     // manifest fallback below yields proper audio tracks.
-    if (resolved.audio.isNotEmpty) {
+    // InnerTube can hand back a URL whose `n` parameter was never transformed;
+    // googlevideo answers those with 403 and the player goes silent. Probe the
+    // top audio track before trusting the answer, and fall back to the manifest
+    // (whose URLs carry a resolved `n`) when it is not playable.
+    if (resolved.audio.isNotEmpty && await _isPlayableUrl(resolved.audio.first.url)) {
       return VideoStreamsResult(
         videoId: videoId,
         client: client,
