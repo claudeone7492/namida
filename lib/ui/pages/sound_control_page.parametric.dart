@@ -53,9 +53,9 @@ class _ParametricEqualizerSectionState extends State<_ParametricEqualizerSection
   /// the log-center of the widest empty stretch, a new band lands where nothing is shaped yet.
   static double _widestGapFrequency(ParametricEqualizer equalizer) {
     final points = [
-      _EqualizerScale.kMinFrequency,
-      ...equalizer.bands.map((b) => b.frequency.clampDouble(_EqualizerScale.kMinFrequency, _EqualizerScale.kMaxFrequency)),
-      _EqualizerScale.kMaxFrequency,
+      equalizer.minFrequency,
+      ...equalizer.bands.map((b) => b.frequency.clampDouble(equalizer.minFrequency, equalizer.maxFrequency)),
+      equalizer.maxFrequency,
     ]..sort();
     var bestRatio = 0.0;
     var best = 1000.0;
@@ -194,14 +194,17 @@ class _ParametricEqualizerSectionState extends State<_ParametricEqualizerSection
 class _EqualizerScale {
   static const kMinFrequency = 20.0;
   static const kMaxFrequency = 20000.0;
-  static final _logSpan = math.log(kMaxFrequency / kMinFrequency);
   static const _kHorizontalInset = 16.0;
   static const _kVerticalInset = 12.0;
 
   final Size size;
   final double dbRange;
+  final double minFrequency;
+  final double maxFrequency;
+  final double _logSpan;
 
-  const _EqualizerScale(this.size, this.dbRange);
+  _EqualizerScale(this.size, this.dbRange, {this.minFrequency = kMinFrequency, this.maxFrequency = kMaxFrequency})
+    : _logSpan = math.log(maxFrequency / minFrequency);
 
   factory _EqualizerScale.forEqualizer(Size size, ParametricEqualizer equalizer) {
     var strongest = 0.0;
@@ -215,14 +218,14 @@ class _EqualizerScale {
         : strongest <= 24.0
         ? 24.0
         : EqualizerBand.kMaxGain;
-    return _EqualizerScale(size, range);
+    return _EqualizerScale(size, range, minFrequency: equalizer.minFrequency, maxFrequency: equalizer.maxFrequency);
   }
 
   double get _plotWidth => size.width - _kHorizontalInset * 2;
   double get _halfPlotHeight => size.height / 2 - _kVerticalInset;
 
   double xOf(double frequency) {
-    final position = math.log(frequency.clampDouble(kMinFrequency, kMaxFrequency) / kMinFrequency) / _logSpan;
+    final position = math.log(frequency.clampDouble(minFrequency, maxFrequency) / minFrequency) / _logSpan;
     return _kHorizontalInset + position * _plotWidth;
   }
 
@@ -230,7 +233,7 @@ class _EqualizerScale {
 
   double frequencyAt(double x) {
     final position = ((x - _kHorizontalInset) / _plotWidth).clampDouble(0.0, 1.0);
-    return kMinFrequency * math.exp(position * _logSpan);
+    return minFrequency * math.exp(position * _logSpan);
   }
 
   double dbAt(double y) => (size.height / 2 - y) / _halfPlotHeight * dbRange;
@@ -357,7 +360,9 @@ class _EqualizerCurveState extends State<_EqualizerCurve> {
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, _kHeight);
           final dragDbRange = _dragDbRange;
-          final scale = dragDbRange == null ? _EqualizerScale.forEqualizer(size, widget.equalizer) : _EqualizerScale(size, dragDbRange);
+          final scale = dragDbRange == null
+              ? _EqualizerScale.forEqualizer(size, widget.equalizer)
+              : _EqualizerScale(size, dragDbRange, minFrequency: widget.equalizer.minFrequency, maxFrequency: widget.equalizer.maxFrequency);
           return RawGestureDetector(
             behavior: HitTestBehavior.opaque,
             gestures: {
@@ -475,7 +480,7 @@ class _EqualizerCurvePainter extends CustomPainter {
     (1000.0, '1k'), (2000.0, '2k'), (5000.0, '5k'), (10000.0, '10k'), (20000.0, '20k'),
   ];
 
-  static final _curveFrequenciesByCount = <int, List<double>>{};
+  static final _curveFrequenciesByKey = <String, List<double>>{};
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -484,6 +489,7 @@ class _EqualizerCurvePainter extends CustomPainter {
       ..strokeWidth = 1.0;
 
     for (final (frequency, label) in _kGridFrequencies) {
+      if (frequency < scale.minFrequency || frequency > scale.maxFrequency) continue;
       final x = scale.xOf(frequency);
       canvas.drawLine(Offset(x, 0.0), Offset(x, size.height), gridPaint);
       _drawLabel(canvas, label, Offset(x + 2.0, size.height - 12.0));
@@ -499,7 +505,8 @@ class _EqualizerCurvePainter extends CustomPainter {
     }
 
     final pointsCount = size.width.round().clamp(64, 400);
-    final frequencies = _curveFrequenciesByCount[pointsCount] ??= ParametricEqualizer.logFrequencies(_EqualizerScale.kMinFrequency, _EqualizerScale.kMaxFrequency, pointsCount);
+    final curveKey = '$pointsCount|${scale.minFrequency}|${scale.maxFrequency}';
+    final frequencies = _curveFrequenciesByKey[curveKey] ??= ParametricEqualizer.logFrequencies(scale.minFrequency, scale.maxFrequency, pointsCount);
     if (equalizer.hasChannelSpecificBands()) {
       final rightCurve = equalizer.responseCurve(frequencies, channel: EqualizerChannel.right);
       _drawCurve(canvas, frequencies, rightCurve, rightCurveColor, fill: false);
@@ -511,7 +518,9 @@ class _EqualizerCurvePainter extends CustomPainter {
       final band = equalizer.bands[i];
       final center = scale.nodeOf(equalizer, band);
       final selected = band.id == selectedBandId;
-      final bandColor = band.channel == EqualizerChannel.right ? rightCurveColor : curveColor;
+      final bandColor = band.color != null
+          ? Color(band.color!)
+          : (band.channel == EqualizerChannel.right ? rightCurveColor : curveColor);
       final color = band.enabled ? bandColor : gridColor.withOpacityExt(0.6);
       canvas.drawCircle(center, selected ? 12.0 : 10.0, Paint()..color = color);
       if (selected) {
@@ -746,6 +755,14 @@ class _EqualizerBandChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (band.color != null) ...[
+              Container(
+                width: 8.0,
+                height: 8.0,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Color(band.color!)),
+              ),
+              const SizedBox(width: 6.0),
+            ],
             NamidaText(
               '${index + 1}',
               style: const NText(.medium, weight: FontWeight.w800),
@@ -1051,7 +1068,7 @@ class _EqualizerActionsRow extends StatelessWidget {
     ParametricEqualizer.graphic31Frequencies,
   ];
 
-  List<NamidaPopupItem> _getTemplateMenuItems() {
+  List<NamidaPopupItem> _getTemplateMenuItems(BuildContext context) {
     void apply(ParametricEqualizer template) {
       final current = config.equalizerRx.value;
       final equalizer = template.copyWith(autoPreamp: current.autoPreamp, preamp: current.preamp, limiter: current.limiter);
@@ -1063,6 +1080,12 @@ class _EqualizerActionsRow extends StatelessWidget {
         icon: Broken.refresh,
         title: lang.restoreDefaults,
         onTap: () => apply(ParametricEqualizer.flat),
+      ),
+      NamidaPopupItem(
+        icon: Broken.chart_1,
+        title: 'Frequency range',
+        subtitle: '${_EqualizerFormat.frequency(config.equalizerRx.value.minFrequency)} – ${_EqualizerFormat.frequency(config.equalizerRx.value.maxFrequency)}',
+        onTap: () => _showRangeSheet(context),
       ),
       ..._graphicTemplatesFrequencies.map(
         (frequencies) => NamidaPopupItem(
@@ -1115,6 +1138,39 @@ class _EqualizerActionsRow extends StatelessWidget {
     snackyy(message: lang.copiedToClipboard, top: false);
   }
 
+  void _showRangeSheet(BuildContext context) {
+    NamidaNavigator.inst.showSheet(
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context, bottomPadding, maxWidth, maxHeight) => _FrequencyRangeSheet(
+        equalizerRx: config.equalizerRx,
+        onChanged: (equalizer) => config.setEqualizer(equalizer, null),
+      ),
+    );
+  }
+
+  void _showAutoEq() {
+    NamidaNavigator.inst.showSheet(
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context, bottomPadding, maxWidth, maxHeight) => _AutoEqPickerSheet(
+        maxHeight: maxHeight,
+        onSelected: (entry) {
+          final current = config.equalizerRx.value;
+          final bands = entry.toBands(startId: current.getNextBandId());
+          config.setEqualizer(
+            current.copyWith(
+              bands: [for (final band in bands) band.copyWith(frequency: current.clampFrequency(band.frequency))],
+              preamp: entry.preamp,
+              autoPreamp: false,
+            ),
+            null,
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -1133,7 +1189,7 @@ class _EqualizerActionsRow extends StatelessWidget {
             const SizedBox(width: 6.0),
             Expanded(
               child: NamidaPopupWrapper(
-                childrenDefault: _getTemplateMenuItems,
+                childrenDefault: () => _getTemplateMenuItems(context),
                 child: _EqualizerActionButton(
                   icon: Broken.element_equal,
                   title: lang.templates,
@@ -1148,6 +1204,14 @@ class _EqualizerActionsRow extends StatelessWidget {
                   icon: Broken.import,
                   title: lang.import,
                 ),
+              ),
+            ),
+            const SizedBox(width: 6.0),
+            Expanded(
+              child: _EqualizerActionButton(
+                icon: Broken.weight_1,
+                title: 'AutoEQ',
+                onTap: _showAutoEq,
               ),
             ),
             const SizedBox(width: 6.0),
@@ -1352,8 +1416,6 @@ class _EqualizerBandEditor extends StatelessWidget {
     required this.onDelete,
   });
 
-  static const _kMinFrequencyLog = 1.0; // log10(10)
-  static final _kMaxFrequencyLog = math.log(EqualizerBand.kMaxFrequency) / math.ln10;
   static final _kMinQLog = math.log(EqualizerBand.kMinQ) / math.ln10;
   static final _kMaxQLog = math.log(EqualizerBand.kMaxQ) / math.ln10;
 
@@ -1429,15 +1491,15 @@ class _EqualizerBandEditor extends StatelessWidget {
                 icon: Broken.sound,
                 title: lang.frequency,
                 value: band.frequency,
-                min: EqualizerBand.kMinFrequency,
-                max: EqualizerBand.kMaxFrequency,
+                min: equalizer.minFrequency,
+                max: equalizer.maxFrequency,
                 valToText: _EqualizerFormat.frequency,
-                onManualChange: (value) => onChanged(band.copyWith(frequency: value.clampDouble(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency))),
+                onManualChange: (value) => onChanged(band.copyWith(frequency: value.clampDouble(equalizer.minFrequency, equalizer.maxFrequency))),
               ),
               Slider.adaptive(
-                min: _kMinFrequencyLog,
-                max: _kMaxFrequencyLog,
-                value: _log10(band.frequency.clampDouble(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency)),
+                min: _log10(equalizer.minFrequency),
+                max: _log10(equalizer.maxFrequency),
+                value: _log10(band.frequency.clampDouble(equalizer.minFrequency, equalizer.maxFrequency)),
                 onChanged: (value) {
                   final frequencyRaw = _pow10(value);
                   final frequency = frequencyRaw.roundDecimals(_EqualizerCurveState.frequencyDecimals(frequencyRaw));
@@ -1522,6 +1584,35 @@ class _EqualizerBandEditor extends StatelessWidget {
                           onTap: () => onChanged(band.copyWith(channel: channel)),
                         ),
                       ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 12.0),
+                child: Row(
+                  children: [
+                    const NamidaText('Colour', style: NText(.medium)),
+                    const SizedBox(width: 12.0),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8.0,
+                        runSpacing: 8.0,
+                        alignment: WrapAlignment.end,
+                        children: [
+                          _BandColorSwatch(
+                            color: null,
+                            selected: band.color == null,
+                            onTap: () => onChanged(band.copyWith(clearColor: true)),
+                          ),
+                          for (final color in _kBandColors)
+                            _BandColorSwatch(
+                              color: color,
+                              selected: band.color == color,
+                              onTap: () => onChanged(band.copyWith(color: color)),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -2104,3 +2195,269 @@ class _ForcedOffEnabled extends StatelessWidget {
 }
 
 typedef _ForcedOffEntry = ({AudioOutputForcedOff option, List<AudioOutputForcedOffCause> causes});
+
+const _kBandColors = <int>[
+  0xFF3EE6C4,
+  0xFFFFB64D,
+  0xFF6AA9FF,
+  0xFFFF6B9D,
+  0xFFB58CFF,
+  0xFFFF8F3C,
+  0xFF8F9CFF,
+  0xFF9AA7B8,
+];
+
+class _BandColorSwatch extends StatelessWidget {
+  final int? color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _BandColorSwatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return NamidaInkWell(
+      borderRadius: 24.0,
+      onTap: onTap,
+      padding: const EdgeInsets.all(2.0),
+      child: Container(
+        width: 26.0,
+        height: 26.0,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color == null ? null : Color(color!),
+          border: Border.all(
+            color: selected ? const Color(0xFFFFFFFF) : const Color(0x55FFFFFF),
+            width: selected ? 2.5 : 1.0,
+          ),
+        ),
+        child: color == null
+            ? Center(
+                child: Container(
+                  width: 16.0,
+                  height: 1.5,
+                  color: const Color(0x99FFFFFF),
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _FrequencyRangeSheet extends StatefulWidget {
+  final RxBaseCore<ParametricEqualizer> equalizerRx;
+  final void Function(ParametricEqualizer equalizer) onChanged;
+
+  const _FrequencyRangeSheet({
+    required this.equalizerRx,
+    required this.onChanged,
+  });
+
+  @override
+  State<_FrequencyRangeSheet> createState() => _FrequencyRangeSheetState();
+}
+
+class _FrequencyRangeSheetState extends State<_FrequencyRangeSheet> {
+  static const _kMin = EqualizerBand.kMinFrequency;
+  static const _kMax = EqualizerBand.kMaxFrequency;
+
+  late double _min;
+  late double _max;
+
+  @override
+  void initState() {
+    super.initState();
+    final equalizer = widget.equalizerRx.valueR;
+    _min = equalizer.minFrequency;
+    _max = equalizer.maxFrequency;
+  }
+
+  static double _log(double value) => math.log(value) / math.ln10;
+  static double _pow(double value) => math.pow(10, value).toDouble();
+
+  void _apply() => widget.onChanged(widget.equalizerRx.valueR.withFrequencyRange(_min, _max));
+
+  void _setRange(double minimum, double maximum) {
+    setState(() {
+      _min = minimum;
+      _max = maximum;
+    });
+    _apply();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20.0, 4.0, 20.0, 28.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const NamidaText('Frequency range', style: NText.large),
+          const SizedBox(height: 4.0),
+          const NamidaText(
+            'Bands are clamped into this window and the curve rescales to match.',
+            style: NText(.small),
+          ),
+          const SizedBox(height: 16.0),
+          _SliderTextWidget(
+            icon: Broken.chart_1,
+            title: 'Start',
+            value: _min,
+            min: _kMin,
+            max: _kMax,
+            valToText: _EqualizerFormat.frequency,
+            onManualChange: (value) => _setRange(value.clampDouble(_kMin, _max / 1.05), _max),
+          ),
+          Slider.adaptive(
+            min: _log(_kMin),
+            max: _log(_kMax),
+            value: _log(_min),
+            onChanged: (value) => _setRange(_pow(value).clampDouble(_kMin, _max / 1.05), _max),
+          ),
+          _SliderTextWidget(
+            icon: Broken.chart_1,
+            title: 'End',
+            value: _max,
+            min: _kMin,
+            max: _kMax,
+            valToText: _EqualizerFormat.frequency,
+            onManualChange: (value) => _setRange(_min, value.clampDouble(_min * 1.05, _kMax)),
+          ),
+          Slider.adaptive(
+            min: _log(_kMin),
+            max: _log(_kMax),
+            value: _log(_max),
+            onChanged: (value) => _setRange(_min, _pow(value).clampDouble(_min * 1.05, _kMax)),
+          ),
+          const SizedBox(height: 10.0),
+          Wrap(
+            spacing: 6.0,
+            runSpacing: 6.0,
+            children: [
+              for (final preset in const <(String, double, double)>[
+                ('Full', 20.0, 20000.0),
+                ('Bass', 20.0, 500.0),
+                ('Mids', 200.0, 5000.0),
+                ('Treble', 2000.0, 20000.0),
+              ])
+                _EqualizerToggleChip(
+                  title: preset.$1,
+                  active: (_min - preset.$2).abs() < 0.5 && (_max - preset.$3).abs() < 0.5,
+                  onTap: () => _setRange(preset.$2, preset.$3),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AutoEqPickerSheet extends StatefulWidget {
+  final double maxHeight;
+  final void Function(AutoEqEntry entry) onSelected;
+
+  const _AutoEqPickerSheet({
+    required this.maxHeight,
+    required this.onSelected,
+  });
+
+  @override
+  State<_AutoEqPickerSheet> createState() => _AutoEqPickerSheetState();
+}
+
+class _AutoEqPickerSheetState extends State<_AutoEqPickerSheet> {
+  final _searchController = TextEditingController();
+  List<AutoEqEntry>? _entries;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final entries = await AutoEqDatabase.inst.load();
+      if (mounted) setState(() => _entries = entries);
+    } catch (_) {
+      if (mounted) setState(() => _entries = const []);
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<AutoEqEntry> get _results {
+    final entries = _entries ?? const <AutoEqEntry>[];
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return entries.take(120).toList();
+    return entries.where((entry) => entry.searchText.contains(query)).take(200).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = _entries;
+    return SizedBox(
+      height: widget.maxHeight * 0.82,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 10.0),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value),
+              decoration: const InputDecoration(
+                isDense: true,
+                border: OutlineInputBorder(),
+                hintText: 'Search 8,850 AutoEQ presets…',
+              ),
+            ),
+          ),
+          if (entries == null)
+            const Expanded(child: Center(child: CircularProgressIndicator.adaptive()))
+          else ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              child: Row(
+                children: [
+                  NamidaText('${_results.length} of ${entries.length}', style: const NText(.small)),
+                  const Spacer(),
+                  const NamidaText('AutoEq @ ${AutoEqDatabase.sourceCommit}', style: NText(.small)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _results.length,
+                itemBuilder: (context, index) {
+                  final entry = _results[index];
+                  return ListTile(
+                    dense: true,
+                    title: NamidaText(entry.model, style: const NText(.medium)),
+                    subtitle: NamidaText(entry.subtitle, style: const NText(.small)),
+                    trailing: NamidaText('${entry.bandCount} bands', style: const NText(.small)),
+                    onTap: () {
+                      widget.onSelected(entry);
+                      Navigator.pop(context);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

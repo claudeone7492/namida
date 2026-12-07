@@ -22,6 +22,7 @@ import 'package:namida/packages/miniplayer_base.dart';
 import 'package:namida/ui/dialogs/set_lrc_dialog.dart';
 import 'package:namida/ui/pages/current_queue_page.dart';
 import 'package:namida/ui/widgets/artwork.dart';
+import 'package:namida/ui/widgets/cast/cast_button.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/player_transport_controls.dart';
 import 'package:namida/youtube/class/youtube_id.dart';
@@ -126,6 +127,19 @@ class _WideScreenPlayerPageState extends State<WideScreenPlayerPage> {
                   color: NColors.defaultIcon(),
                 ),
                 onPressed: NamidaNavigator.inst.popRoot,
+              ),
+            ),
+            Positioned(
+              top: _backButtonInset,
+              right: _backButtonInset,
+              child: IconButton(
+                tooltip: 'Cast',
+                icon: NIcon(
+                  Broken.monitor,
+                  size: 22.0,
+                  color: NColors.defaultIcon(),
+                ),
+                onPressed: () => showCastPicker(context),
               ),
             ),
             Padding(

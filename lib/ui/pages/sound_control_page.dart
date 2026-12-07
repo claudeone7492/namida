@@ -10,6 +10,7 @@ import 'package:basic_audio_handler/basic_audio_handler.dart';
 import 'package:just_audio/just_audio.dart' show BitPerfectStatusMessage, BitPerfectReasonMessage, UsbDirectStatusMessage, UsbDirectStateMessage;
 
 import 'package:namida/base/setting_subpage_provider.dart';
+import 'package:namida/class/autoeq/autoeq_database.dart';
 import 'package:namida/class/custom_mpv_player.dart';
 import 'package:namida/class/player_config_preset.dart';
 import 'package:namida/class/player_config_target.dart';
@@ -848,6 +849,38 @@ class _SoundControlMainSlidersColumnBaseState extends State<_SoundControlMainSli
                     ],
                   ),
                 ),
+
+                if (PlayerConfig.isBalanceSupported) ...[
+                  ObxO(
+                    rx: settings.player.balance,
+                    builder: (context, balance) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _SliderTextWidget(
+                          icon: Broken.volume_high,
+                          title: 'Balance',
+                          value: balance,
+                          min: -1.0,
+                          max: 1.0,
+                          valToText: (value) => value == 0
+                              ? 'Centre'
+                              : value < 0
+                              ? 'L ${(-value * 100).round()}%'
+                              : 'R ${(value * 100).round()}%',
+                          onManualChange: (value) => Player.inst.setBalance(value.roundDecimals(2)),
+                          restoreDefault: () => Player.inst.setBalance(0.0),
+                        ),
+                        Slider.adaptive(
+                          min: -1.0,
+                          max: 1.0,
+                          divisions: 40,
+                          value: balance,
+                          onChanged: (value) => Player.inst.setBalance(value.roundDecimals(2)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 verticalPadding,
                 if (NamidaFeaturesVisibility.loudnessEnhancerAvailable)

@@ -2704,6 +2704,7 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     speed: settings.player.speed.value,
     volume: settings.player.volume.value,
     pitch: settings.player.pitch.value,
+    balance: settings.player.balance.value,
   );
 
   PlayerConfig getDefaultPlayerConfigR(Q? item) => PlayerConfig(
@@ -2716,6 +2717,7 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     speed: settings.player.speed.valueR,
     volume: settings.player.volume.valueR,
     pitch: settings.player.pitch.valueR,
+    balance: settings.player.balance.valueR,
   );
 
   @override

@@ -1082,6 +1082,12 @@ class CustomMPVPlayer implements AVPlayer {
     return _applyVolume();
   }
 
+  @override
+  bool get supportsBalance => true;
+
+  @override
+  Future<void> setBalance(double balance) => _setMpvProperty('balance', balance.clamp(-1.0, 1.0).toStringAsFixed(3));
+
   /// [_volume] is a linear gain like on every other player, mpv applies its `volume` cubed.
   Future<void> _applyVolume() async {
     if (_bitPerfect) {

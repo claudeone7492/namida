@@ -10,6 +10,7 @@ class _PlayerSettings extends _SettingsKeysWriter {
   late final volume = _key('volume', 1.0, sync: false);
   late final speed = _key('speed', 1.0);
   late final pitch = _key('pitch', 1.0);
+  late final balance = _key('balance', 0.0, sync: false);
   late final longPressSpeed = _key('longPressSpeed', 1.5);
   late final linkSpeedPitch = _key('linkSpeedPitch', false);
   late final useSemitones = _key('useSemitones', false);

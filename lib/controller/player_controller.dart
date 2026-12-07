@@ -571,6 +571,11 @@ class Player {
     await _audioHandler.setPlayerPitch(value);
   }
 
+  Future<void> setBalance(double value) async {
+    settings.player.balance.save(value);
+    await _audioHandler.setBalance(value);
+  }
+
   Future<void> setSpeed(double value) async {
     await _audioHandler.setPlayerSpeed(value);
   }
@@ -1360,8 +1365,8 @@ class Player {
   static AVPlayer createTempPlayer({bool disableVideo = true}) {
     return NamidaAudioVideoHandler.createPlayer(
       disableVideo: disableVideo,
-      exoplayerCreator: () => AudioPlayer(preferSWDecoders: false, isMainPlayer: false),
-      exoplayerSWCreator: () => AudioPlayer(preferSWDecoders: true, isMainPlayer: false),
+      exoplayerCreator: () => AudioPlayer(preferSWDecoders: false),
+      exoplayerSWCreator: () => AudioPlayer(preferSWDecoders: true),
     );
   }
 }

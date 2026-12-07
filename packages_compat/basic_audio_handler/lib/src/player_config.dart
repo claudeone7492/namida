@@ -34,6 +34,9 @@ class EqualizerBand {
   final EqualizerChannel channel;
   final bool enabled;
 
+  /// Optional ARGB tint for the band node and chip. Null follows the channel colour.
+  final int? color;
+
   const EqualizerBand({
     required this.id,
     required this.frequency,
@@ -43,6 +46,7 @@ class EqualizerBand {
     this.type = EqualizerBandType.peak,
     this.channel = EqualizerChannel.all,
     this.enabled = true,
+    this.color,
   });
 
   int get sectionCount => type.hasOrder ? order ~/ 2 : 1;
@@ -51,15 +55,17 @@ class EqualizerBand {
   EqualizerBand copyWith({
     double? frequency, double? gain, double? q, int? order,
     EqualizerBandType? type, EqualizerChannel? channel, bool? enabled,
+    int? color, bool clearColor = false,
   }) => EqualizerBand(
     id: id, frequency: frequency ?? this.frequency, gain: gain ?? this.gain,
     q: q ?? this.q, order: order ?? this.order, type: type ?? this.type,
     channel: channel ?? this.channel, enabled: enabled ?? this.enabled,
+    color: clearColor ? null : (color ?? this.color),
   );
 
   Map<String, dynamic> toMap() => {
     'id': id, 'frequency': frequency, 'gain': gain, 'q': q, 'order': order,
-    'type': type.name, 'channel': channel.name, 'enabled': enabled,
+    'type': type.name, 'channel': channel.name, 'enabled': enabled, 'color': color,
   };
 
   factory EqualizerBand.fromMap(Map map) => EqualizerBand(
@@ -71,9 +77,10 @@ class EqualizerBand {
     type: _readEnum(EqualizerBandType.values, map['type']) ?? EqualizerBandType.peak,
     channel: _readEnum(EqualizerChannel.values, map['channel']) ?? EqualizerChannel.all,
     enabled: map['enabled'] as bool? ?? true,
+    color: (map['color'] as num?)?.toInt(),
   );
 
-  Object get _identity => (id, frequency, gain, q, order, type, channel, enabled);
+  Object get _identity => (id, frequency, gain, q, order, type, channel, enabled, color);
   @override
   bool operator ==(Object other) => other is EqualizerBand && _identity == other._identity;
   @override
@@ -104,7 +111,18 @@ class ParametricEqualizer {
   final bool autoPreamp;
   final bool limiter;
 
-  const ParametricEqualizer({this.bands = const [], this.preamp = 0, this.autoPreamp = false, this.limiter = false});
+  /// Band range this equalizer is constrained to. Bands are clamped into it on load and edit.
+  final double minFrequency;
+  final double maxFrequency;
+
+  const ParametricEqualizer({
+    this.bands = const [],
+    this.preamp = 0,
+    this.autoPreamp = false,
+    this.limiter = false,
+    this.minFrequency = EqualizerBand.kMinFrequency,
+    this.maxFrequency = EqualizerBand.kMaxFrequency,
+  });
 
   static ParametricEqualizer graphic(Iterable<double> frequencies) => fromLegacyGains({for (final f in frequencies) f: 0});
   static ParametricEqualizer fromLegacyGains(Map<double, double> gains) {
@@ -123,31 +141,68 @@ class ParametricEqualizer {
       }
       return fromLegacyGains(gains);
     }
+    final minFrequency = ((map['minFrequency'] as num?)?.toDouble() ?? EqualizerBand.kMinFrequency)
+        .clamp(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency)
+        .toDouble();
+    final maxFrequency = ((map['maxFrequency'] as num?)?.toDouble() ?? EqualizerBand.kMaxFrequency)
+        .clamp(minFrequency, EqualizerBand.kMaxFrequency)
+        .toDouble();
     return ParametricEqualizer(
-      bands: [for (final band in rawBands.whereType<Map>()) if (band['frequency'] is num) EqualizerBand.fromMap(band)],
+      bands: [
+        for (final band in rawBands.whereType<Map>())
+          if (band['frequency'] is num)
+            EqualizerBand.fromMap(band).copyWith(
+              frequency: (band['frequency'] as num).toDouble().clamp(minFrequency, maxFrequency).toDouble(),
+            ),
+      ],
       preamp: (map['preamp'] as num?)?.toDouble() ?? 0,
       autoPreamp: map['autoPreamp'] as bool? ?? false,
       limiter: map['limiter'] as bool? ?? false,
+      minFrequency: minFrequency,
+      maxFrequency: maxFrequency,
     );
   }
 
   Map<String, dynamic> toMap() => {
     'bands': bands.map((band) => band.toMap()).toList(),
     'preamp': preamp, 'autoPreamp': autoPreamp, 'limiter': limiter,
+    'minFrequency': minFrequency, 'maxFrequency': maxFrequency,
   };
 
-  ParametricEqualizer copyWith({List<EqualizerBand>? bands, double? preamp, bool? autoPreamp, bool? limiter}) =>
-    ParametricEqualizer(bands: bands ?? this.bands, preamp: preamp ?? this.preamp, autoPreamp: autoPreamp ?? this.autoPreamp, limiter: limiter ?? this.limiter);
+  ParametricEqualizer copyWith({
+    List<EqualizerBand>? bands, double? preamp, bool? autoPreamp, bool? limiter,
+    double? minFrequency, double? maxFrequency,
+  }) => ParametricEqualizer(
+    bands: bands ?? this.bands, preamp: preamp ?? this.preamp, autoPreamp: autoPreamp ?? this.autoPreamp,
+    limiter: limiter ?? this.limiter,
+    minFrequency: minFrequency ?? this.minFrequency, maxFrequency: maxFrequency ?? this.maxFrequency,
+  );
+
+  double clampFrequency(double frequency) => frequency.clamp(minFrequency, maxFrequency).toDouble();
+
+  /// Narrows the band range and pulls every band inside it.
+  ParametricEqualizer withFrequencyRange(double minimum, double maximum) {
+    final low = minimum.clamp(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency).toDouble();
+    var high = maximum.clamp(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency).toDouble();
+    if (high <= low) high = (low * 1.01).clamp(EqualizerBand.kMinFrequency, EqualizerBand.kMaxFrequency).toDouble();
+    if (high <= low) return this;
+    return copyWith(
+      minFrequency: low,
+      maxFrequency: high,
+      bands: [for (final band in bands) band.copyWith(frequency: band.frequency.clamp(low, high).toDouble())],
+    );
+  }
 
   int getNextBandId() => bands.fold(0, (next, band) => math.max(next, band.id + 1));
 
   ParametricEqualizer withBand(EqualizerBand band) {
+    final clamped = band.copyWith(frequency: clampFrequency(band.frequency));
     final updated = bands.toList();
-    final index = updated.indexWhere((b) => b.id == band.id);
+    final index = updated.indexWhere((b) => b.id == clamped.id);
     if (index < 0) {
-      updated.add(band);
+      updated.add(clamped);
     } else {
-      updated[index] = band;
+      updated[index] = clamped;
     }
     return copyWith(bands: updated);
   }
@@ -159,12 +214,11 @@ class ParametricEqualizer {
   static List<double> logFrequencies(double minimum, double maximum, int count) =>
     List.generate(count, (i) => minimum * math.pow(maximum / minimum, i / math.max(count - 1, 1)));
 
-  static final _preampFrequencies = logFrequencies(20, 20000, 120);
-
   double computeEffectivePreamp() {
     if (!autoPreamp) return preamp;
+    final frequencies = logFrequencies(minFrequency, maxFrequency, 120);
     var peak = 0.0;
-    for (final frequency in _preampFrequencies) {
+    for (final frequency in frequencies) {
       peak = math.max(peak, _bandResponse(frequency, EqualizerChannel.left));
       peak = math.max(peak, _bandResponse(frequency, EqualizerChannel.right));
     }
@@ -349,18 +403,24 @@ class PlayerConfig {
   final double volume;
   final double pitch;
 
+  /// -1 is hard left, 0 centred, 1 hard right.
+  final double balance;
+
   const PlayerConfig({
     this.skipSilence = false, this.loudnessEnhancerEnabled = false, this.loudnessEnhancer = 0,
     this.equalizerEnabled = false, this.equalizer = ParametricEqualizer.flat,
-    this.preset, this.speed = 1, this.volume = 1, this.pitch = 1,
+    this.preset, this.speed = 1, this.volume = 1, this.pitch = 1, this.balance = 0,
   });
 
   static bool get isSkipSilenceSupported => Platform.isAndroid || Platform.isLinux || Platform.isWindows || Platform.isMacOS || Platform.isIOS;
   static bool get isEqualizerSupported => isSkipSilenceSupported;
   static bool get isLoudnessEnhancerSupported => isSkipSilenceSupported;
 
+  /// Balance needs a per-channel gain stage; only the mpv engine exposes one today.
+  static bool get isBalanceSupported => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+
   PlayerConfigModificationScale getModificationScale() {
-    if (speed != 1 || pitch != 1 || volume != 1) return PlayerConfigModificationScale.main;
+    if (speed != 1 || pitch != 1 || volume != 1 || balance != 0) return PlayerConfigModificationScale.main;
     if (skipSilence || equalizerEnabled || loudnessEnhancerEnabled) return PlayerConfigModificationScale.alt;
     return PlayerConfigModificationScale.none;
   }
@@ -370,13 +430,13 @@ class PlayerConfig {
   Map<String, dynamic> toMap() => {
     'skipSilence': skipSilence, 'loudnessEnhancerEnabled': loudnessEnhancerEnabled, 'loudnessEnhancer': loudnessEnhancer,
     'equalizerEnabled': equalizerEnabled, 'equalizer': equalizer.toMap(), 'preset': preset?.toMap(),
-    'speed': speed, 'volume': volume, 'pitch': pitch,
+    'speed': speed, 'volume': volume, 'pitch': pitch, 'balance': balance,
   };
 
   PlayerConfig copyWith({
     bool? skipSilence, bool? loudnessEnhancerEnabled, double? loudnessEnhancer,
     bool? equalizerEnabled, ParametricEqualizer? equalizer, Object? preset = _unset,
-    double? speed, double? volume, double? pitch,
+    double? speed, double? volume, double? pitch, double? balance,
   }) => PlayerConfig(
     skipSilence: skipSilence ?? this.skipSilence,
     loudnessEnhancerEnabled: loudnessEnhancerEnabled ?? this.loudnessEnhancerEnabled,
@@ -384,9 +444,10 @@ class PlayerConfig {
     equalizerEnabled: equalizerEnabled ?? this.equalizerEnabled, equalizer: equalizer ?? this.equalizer,
     preset: identical(preset, _unset) ? this.preset : preset as EqualizerPreset?,
     speed: speed ?? this.speed, volume: volume ?? this.volume, pitch: pitch ?? this.pitch,
+    balance: balance ?? this.balance,
   );
 
-  Object get _identity => (skipSilence, loudnessEnhancerEnabled, loudnessEnhancer, equalizerEnabled, equalizer, preset, speed, volume, pitch);
+  Object get _identity => (skipSilence, loudnessEnhancerEnabled, loudnessEnhancer, equalizerEnabled, equalizer, preset, speed, volume, pitch, balance);
   @override
   bool operator ==(Object other) => other is PlayerConfig && _identity == other._identity;
   @override
@@ -403,12 +464,13 @@ class PlayerConfigOverrides {
   final double? speed;
   final double? volume;
   final double? pitch;
+  final double? balance;
   final int modifiedDate;
 
   const PlayerConfigOverrides({
     this.skipSilence, this.loudnessEnhancerEnabled, this.loudnessEnhancer,
     this.equalizerEnabled, this.equalizer, this.preset, this.speed, this.volume, this.pitch,
-    this.modifiedDate = 0,
+    this.balance, this.modifiedDate = 0,
   });
 
   static const none = PlayerConfigOverrides();
@@ -423,10 +485,11 @@ class PlayerConfigOverrides {
     speed: config.speed,
     volume: config.volume,
     pitch: config.pitch,
+    balance: config.balance,
   );
 
   bool get isEmpty => skipSilence == null && loudnessEnhancerEnabled == null && loudnessEnhancer == null &&
-    equalizerEnabled == null && equalizer == null && preset == null && speed == null && volume == null && pitch == null;
+    equalizerEnabled == null && equalizer == null && preset == null && speed == null && volume == null && pitch == null && balance == null;
 
   factory PlayerConfigOverrides.fromMap(Map<String, dynamic> map) => PlayerConfigOverrides(
     skipSilence: map['skipSilence'] as bool?, loudnessEnhancerEnabled: map['loudnessEnhancerEnabled'] as bool?,
@@ -434,7 +497,8 @@ class PlayerConfigOverrides {
     equalizer: map['equalizer'] is Map ? ParametricEqualizer.fromMap(map['equalizer'] as Map) : null,
     preset: EqualizerPreset.fromMap(map['preset'] as Map?),
     speed: (map['speed'] as num?)?.toDouble(), volume: (map['volume'] as num?)?.toDouble(),
-    pitch: (map['pitch'] as num?)?.toDouble(), modifiedDate: (map['modifiedDate'] as num?)?.toInt() ?? 0,
+    pitch: (map['pitch'] as num?)?.toDouble(), balance: (map['balance'] as num?)?.toDouble(),
+    modifiedDate: (map['modifiedDate'] as num?)?.toInt() ?? 0,
   );
 
   Map<String, dynamic> toMap() => {
@@ -447,6 +511,7 @@ class PlayerConfigOverrides {
     if (speed != null) 'speed': speed,
     if (volume != null) 'volume': volume,
     if (pitch != null) 'pitch': pitch,
+    if (balance != null) 'balance': balance,
     'modifiedDate': modifiedDate,
   };
 
@@ -454,13 +519,13 @@ class PlayerConfigOverrides {
     skipSilence: skipSilence, loudnessEnhancerEnabled: loudnessEnhancerEnabled, loudnessEnhancer: loudnessEnhancer,
     equalizerEnabled: equalizerEnabled, equalizer: equalizer,
     preset: equalizer == null && preset == null ? defaults.preset : preset,
-    speed: speed, volume: volume, pitch: pitch,
+    speed: speed, volume: volume, pitch: pitch, balance: balance,
   );
 
   PlayerConfigOverrides copyWith({
     bool? skipSilence, bool? loudnessEnhancerEnabled, double? loudnessEnhancer,
     bool? equalizerEnabled, ParametricEqualizer? equalizer, Object? preset = _unset,
-    double? speed, double? volume, double? pitch, int? modifiedDate,
+    double? speed, double? volume, double? pitch, double? balance, int? modifiedDate,
   }) => PlayerConfigOverrides(
     skipSilence: skipSilence ?? this.skipSilence,
     loudnessEnhancerEnabled: loudnessEnhancerEnabled ?? this.loudnessEnhancerEnabled,
@@ -468,6 +533,7 @@ class PlayerConfigOverrides {
     equalizerEnabled: equalizerEnabled ?? this.equalizerEnabled, equalizer: equalizer ?? this.equalizer,
     preset: identical(preset, _unset) ? this.preset : preset as EqualizerPreset?,
     speed: speed ?? this.speed, volume: volume ?? this.volume, pitch: pitch ?? this.pitch,
+    balance: balance ?? this.balance,
     modifiedDate: modifiedDate ?? this.modifiedDate,
   );
 
@@ -484,6 +550,7 @@ class PlayerConfigOverrides {
     speed: speed ? null : this.speed,
     volume: volume ? null : this.volume,
     pitch: pitch ? null : this.pitch,
+    balance: balance,
     modifiedDate: modifiedDate,
   );
 }

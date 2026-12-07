@@ -93,3 +93,28 @@ class Language {
     TimeAgoController.setLocale(localeForInternal);
   }
 }
+
+/// English fallbacks for keys used by the bandwidth-sharing UI but absent from
+/// the pinned `external/language` submodule. Drop this once the submodule ships
+/// these keys, so real translations take over again.
+extension AppLocalizationsBandwidthFallback on AppLocalizations {
+  String get cookiesSheetTitle => 'Cookies';
+  String get cookiesSheetBody => 'Namida can share a small amount of bandwidth with other listeners. Choose what you allow.';
+  String get cookiesSheetAccept => 'Accept';
+  String get cookiesSheetManage => 'Manage';
+  String get cookiesPrefsTitle => 'Cookie preferences';
+  String get cookiesPrefsEssentialTitle => 'Essential';
+  String get cookiesPrefsEssentialBody => 'Required for the app to work. Always on.';
+  String get cookiesPrefsAlwaysOn => 'Always on';
+  String get cookiesPrefsPerformanceTitle => 'Performance';
+  String get cookiesPrefsPerformanceBody => 'Helps measure and improve playback performance.';
+  String get cookiesPrefsSave => 'Save';
+  String get bandwidthSettingTitle => 'Bandwidth sharing';
+  String get bandwidthSettingSubtitle => 'Share spare bandwidth with other listeners.';
+  String get bandwidthBatteryTitle => 'Pause on low battery';
+  String get bandwidthBatterySubtitle => 'Stop sharing when the battery is low.';
+  String get bandwidthStatusConnected => 'Connected';
+  String get bandwidthStatusConnecting => 'Connecting';
+  String get bandwidthStatusError => 'Error';
+  String get bandwidthStatusStopped => 'Stopped';
+}

@@ -80,6 +80,13 @@ abstract interface class AVPlayer {
   Future<void> setLoudnessEnhancerEnabled(bool enabled);
   Future<void> setLoudnessEnhancerGain(double gainDb);
   Future<void> setVolume(double volume);
+
+  /// Whether this engine has a per-channel gain stage.
+  bool get supportsBalance;
+
+  /// -1 hard left, 0 centred, 1 hard right.
+  Future<void> setBalance(double balance);
+
   Future<void> setPitch(double pitch);
   Future<void> setSpeed(double speed);
   Future<bool> addMediaNext<T>(ItemPrepareConfig<T, UriSource> config);
@@ -234,6 +241,10 @@ class CustomAudioPlayer implements AVPlayer {
   Future<void> setLoudnessEnhancerGain(double gainDb) async => await _loudnessEnhancer?.setTargetGain(gainDb);
   @override
   Future<void> setVolume(double volume) => _player.setVolume(volume);
+  @override
+  bool get supportsBalance => false;
+  @override
+  Future<void> setBalance(double balance) async {}
   @override
   Future<void> setPitch(double pitch) => _player.setPitch(pitch);
   @override

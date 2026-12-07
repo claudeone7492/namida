@@ -338,6 +338,7 @@ flutter:
     - assets/namiween/
     - assets/namiween/layers/
     - assets/
+    - assets/autoeq/
   fonts:
     - family: broken
       fonts:

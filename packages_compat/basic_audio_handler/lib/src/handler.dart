@@ -593,6 +593,7 @@ class BasicAudioHandler<Q extends Object> extends BaseAudioHandler with _QueueMa
     await player.setVolume(_effectiveVolume(_userVolume));
     await player.setSpeed(config.speed);
     await player.setPitch(config.pitch);
+    await player.setBalance(config.balance);
     await player.setSkipSilenceEnabled(config.skipSilence);
     await player.setEqualizer(config.equalizerEnabled ? config.equalizer : null);
     final enhancer = loudnessEnhancerExtended;
@@ -855,6 +856,7 @@ class BasicAudioHandler<Q extends Object> extends BaseAudioHandler with _QueueMa
   Future<void> setPitch(double pitch) => setPlayerPitch(pitch);
   Future<void> setPlayerPitch(double pitch) async => await _player?.setPitch(pitch);
   Future<void> setVolume(double volume) => setUserVolumeForItem(volume);
+  Future<void> setBalance(double balance) async => await _player?.setBalance(balance.clamp(-1.0, 1.0).toDouble());
   Future<void> setSkipSilenceEnabled(bool enabled) async => await _player?.setSkipSilenceEnabled(enabled);
 
   Future<void> setUserVolumeForItem(double volume) async {
