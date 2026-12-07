@@ -392,7 +392,7 @@ class NamidaMainActivity : FlutterActivity() {
     val ratio = pipAspectRatio
     if (ratio != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       try {
-        if (com.ryanheise.just_audio.MainMethodCallHandler.willPlayWhenReady() && !isInPip()) {
+        if (!isInPip()) {
           enterPip(ratio)
         }
       } catch (_: Exception) {
