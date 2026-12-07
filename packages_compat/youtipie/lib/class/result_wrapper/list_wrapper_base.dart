@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../execute_details.dart';
 import '../items_sort.dart';
 import '../map_serializable.dart';
@@ -55,7 +57,21 @@ class YoutiPieListWrapper<T extends MapSerializable> extends MapSerializable {
     return true;
   }
 
-  YoutiPieFetchAllRes? fetchAll({void Function()? onProgress, ExecuteDetails? details}) => null;
+  /// Pages the list until it is exhausted. Returns null when there is nothing
+  /// left to fetch, so callers can distinguish "already complete" from a run.
+  YoutiPieFetchAllRes? fetchAll({void Function()? onProgress, ExecuteDetails? details}) {
+    if (!canFetchNext) return null;
+    return YoutiPieFetchAllRes._run((isCanceled) async {
+      var pages = 0;
+      while (!isCanceled() && canFetchNext) {
+        final fetched = await fetchNextFunction(details);
+        if (!fetched) break;
+        pages++;
+        onProgress?.call();
+      }
+      return pages == 0 ? YoutiPieFetchAllResType.alreadyDone : YoutiPieFetchAllResType.success;
+    });
+  }
 
   Map<String, Object?> toMapRaw() => {
     'items': items.map((item) => item.toMap()).toList(),
@@ -77,9 +93,30 @@ mixin YoutiPieListSorterMixin<T extends MapSerializable> on YoutiPieListWrapper<
 enum YoutiPieFetchAllResType { alreadyDone, success, fail, inProgress, alreadyCanceled }
 
 class YoutiPieFetchAllRes {
-  const YoutiPieFetchAllRes();
+  YoutiPieFetchAllRes._(this._result, this._cancel);
 
-  bool get isExecuting => false;
-  Future<YoutiPieFetchAllResType> get result async => YoutiPieFetchAllResType.alreadyDone;
-  void cancel() {}
+  final Future<YoutiPieFetchAllResType> _result;
+  final void Function() _cancel;
+  bool _isExecuting = true;
+
+  static YoutiPieFetchAllRes _run(Future<YoutiPieFetchAllResType> Function(bool Function() isCanceled) body) {
+    var canceled = false;
+    final completer = Completer<YoutiPieFetchAllResType>();
+    final res = YoutiPieFetchAllRes._(completer.future, () => canceled = true);
+    Future.microtask(() async {
+      YoutiPieFetchAllResType type;
+      try {
+        type = await body(() => canceled);
+      } catch (_) {
+        type = YoutiPieFetchAllResType.fail;
+      }
+      res._isExecuting = false;
+      completer.complete(canceled ? YoutiPieFetchAllResType.alreadyCanceled : type);
+    });
+    return res;
+  }
+
+  bool get isExecuting => _isExecuting;
+  Future<YoutiPieFetchAllResType> get result => _result;
+  void cancel() => _cancel();
 }

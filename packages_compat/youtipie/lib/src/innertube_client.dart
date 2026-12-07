@@ -1,6 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:rhttp/rhttp.dart' show ProxySettings;
+// The concrete variants are not re-exported, and they are the only way to read
+// the proxy list back out of a [ProxySettings].
+import 'package:rhttp/src/model/settings.dart' show CustomProxyList, StaticProxy;
+
 /// Which value a PO token is bound to. Mirrors the vendored Metrolist model.
 enum PoTokenBinding { videoId, visitorData }
 
@@ -733,6 +738,26 @@ class InnerTubeHttp {
   /// Installed by the app once it can mint PO tokens.
   static PoTokenProvider? poTokenProvider;
 
+  /// Applied to every request the backend makes, set from `YoutiPie.setProxySettings`.
+  static ProxySettings? proxy;
+
+  static HttpClient _client(Duration timeout) {
+    final http = HttpClient()..connectionTimeout = timeout;
+    final settings = proxy;
+    if (settings is CustomProxyList) {
+      for (final entry in settings.proxies) {
+        if (entry is! StaticProxy) continue;
+        final url = entry.url;
+        final parsed = url.contains('://') ? Uri.parse(url) : Uri.parse('http://$url');
+        final port = parsed.hasPort ? parsed.port : (parsed.scheme == 'https' ? 443 : 80);
+        final hostPort = '${parsed.host}:$port';
+        http.findProxy = (uri) => 'PROXY $hostPort';
+        break;
+      }
+    }
+    return http;
+  }
+
   /// Extra body fields for a player request: the PO token when one is
   /// available, nothing otherwise.
   static Future<Map<String, Object?>> integrityDimensions(String videoId, InnerTubeClient client) async {
@@ -764,7 +789,7 @@ class InnerTubeHttp {
     Duration timeout = defaultTimeout,
     Map<String, String> headers = const {},
   }) async {
-    final http = HttpClient()..connectionTimeout = timeout;
+    final http = _client(timeout);
     try {
       final host = client.useMusicPlayerEndpoint ? 'music.youtube.com' : 'www.youtube.com';
       final request = await http.postUrl(Uri.parse('https://$host/youtubei/v1/$path?prettyPrint=false'));
@@ -811,7 +836,7 @@ class InnerTubeHttp {
     String userAgent = 'Mozilla/5.0',
     Map<String, String> headers = const {},
   }) async {
-    final http = HttpClient()..connectionTimeout = timeout;
+    final http = _client(timeout);
     try {
       final request = await http.getUrl(Uri.parse(url));
       request.headers.set('user-agent', userAgent);

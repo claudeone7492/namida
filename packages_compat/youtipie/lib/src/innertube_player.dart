@@ -7,6 +7,7 @@ import '../class/streams/audio_track.dart';
 import '../class/streams/codec_info.dart';
 import '../class/streams/video_stream.dart';
 import '../class/streams/video_streams_result.dart' show StreamAttempt, StreamFailureKind;
+import 'cipher_state.dart';
 import 'client_health.dart';
 import 'core/innertube_api.dart' show InnerTubeSession;
 import 'innertube_client.dart';
@@ -111,7 +112,10 @@ class InnerTubePlayer {
   /// Set by [enableSabr]; turns a SABR-only player response into a loopback URL.
   static Future<String?> Function(SabrBootstrap bootstrap)? sabrUrlProvider;
 
-  static void configureSolver(BaseJSChallengeSolver? solver) => _solver = solver;
+  static void configureSolver(BaseJSChallengeSolver? solver) {
+    _solver = solver;
+    CipherState.solverInstalled = solver == null ? BaseSolverFlag.none : BaseSolverFlag.installed;
+  }
 
   static InnerTubeStreams? cached(String videoId) {
     final hit = _cache.remove(videoId);
@@ -122,6 +126,8 @@ class InnerTubePlayer {
   }
 
   static void forget(String videoId) => _cache.remove(videoId);
+
+  static void clearCache() => _cache.clear();
 
   static void _store(InnerTubeStreams streams) {
     _cache.remove(streams.videoId);
@@ -367,6 +373,10 @@ class InnerTubePlayer {
     DateTime? parseStamp(Object? value) =>
         value is String && value.isNotEmpty ? DateTime.tryParse(value) : null;
 
+    CipherState.sawCipheredFormats = locked > 0;
+    final sts = json['sts'];
+    if (sts is int) CipherState.lastSignatureTimestamp = sts;
+
     return InnerTubeStreams(
       videoId: videoId,
       client: client,
@@ -413,7 +423,9 @@ class InnerTubePlayer {
   static Future<({Map<String, String?> sig, Map<String, String?> n})> _solveSignatures(Map json, List<_RawFormat> raws) async {
     final solver = _solver;
     final playerUrl = _playerUrl(json);
+    CipherState.lastPlayerUrl = playerUrl ?? CipherState.lastPlayerUrl;
     if (solver == null || playerUrl == null) {
+      CipherState.lastSolveFailed = true;
       return (sig: const <String, String?>{}, n: const <String, String?>{});
     }
 
@@ -435,11 +447,13 @@ class InnerTubePlayer {
         if (ciphers.isNotEmpty) JSChallengeType.sig: ciphers.toList(),
         if (ns.isNotEmpty) JSChallengeType.n: ns.toList(),
       });
+      CipherState.lastSolveFailed = false;
       return (
         sig: {for (final cipher in ciphers) cipher: solved[cipher]},
         n: {for (final value in ns) value: solved[value]},
       );
     } catch (_) {
+      CipherState.lastSolveFailed = true;
       return (sig: const <String, String?>{}, n: const <String, String?>{});
     }
   }

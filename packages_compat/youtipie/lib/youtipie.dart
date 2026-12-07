@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:logger/logger.dart';
 import 'package:nampack/reactive/reactive.dart';
@@ -7,6 +9,11 @@ import 'package:rhttp/rhttp.dart' show ProxySettings;
 import 'class/youtipie_feed/user_channel_info.dart';
 import 'core/enum.dart';
 import 'managers/account_manager.dart';
+import 'src/cipher_state.dart';
+import 'src/innertube_client.dart';
+import 'src/innertube_meta.dart';
+import 'src/innertube_player.dart';
+import 'src/player_js.dart';
 import 'src/services.dart';
 
 export 'class/cache_details.dart';
@@ -134,17 +141,35 @@ abstract final class YoutiPie {
 
   static Rx<Set<UserChannelInfo>> get signedInAccounts => cookies.signedInAccounts;
   static Rxn<UserChannelInfo> get activeAccountDetails => cookies.activeAccountChannel;
-  static String get languageCode => '';
-  static String get countryCode => '';
-  static DateTime? get lastSessionReset => null;
-  static SessionFailureReport? get lastSessionFailureReport => null;
+  static String _languageCode = 'en';
+  static String _countryCode = 'US';
+  static String get languageCode => _languageCode;
+  static String get countryCode => _countryCode;
+
+  /// Content locale sent with search and browse requests.
+  static void setLocale({String? languageCode, String? countryCode}) {
+    if (languageCode != null && languageCode.isNotEmpty) _languageCode = languageCode;
+    if (countryCode != null && countryCode.isNotEmpty) _countryCode = countryCode;
+  }
+
+  static DateTime? _lastSessionReset;
+  static DateTime? get lastSessionReset => _lastSessionReset;
+
+  static SessionFailureReport? _lastSessionFailureReport;
+  static SessionFailureReport? get lastSessionFailureReport => _lastSessionFailureReport;
+
+  /// Called by the backend when a request fails because the session is unusable.
+  static void reportSessionFailure(SessionFailureReport report) => _lastSessionFailureReport = report;
 
   static bool Function(YoutiPieOperation)? canExecuteOperation;
   static bool Function(YoutiPieOperation)? onOperationFailNoAccount;
   static void Function(String, Object, StackTrace)? onWorkerError;
 
-  static void setLogs(Logger logger) {}
-  static void setProxySettings(ProxySettings? settings) {}
+  static Logger? _logger;
+  static Logger? get logger => _logger;
+  static void setLogs(Logger logger) => _logger = logger;
+
+  static void setProxySettings(ProxySettings? settings) => InnerTubeHttp.proxy = settings;
 
   static void initialize({
     required String dataDirectory,
@@ -161,8 +186,40 @@ abstract final class YoutiPie {
     if (!accountCompleter.isCompleted) accountCompleter.complete();
   }
 
-  static Future<UserChannelInfo?> getActiveAccountChannelIsolate(String dataDirectory, {required String encryptionKey}) async => null;
+  /// Reads the account persisted by [cookies] from disk, for callers running in
+  /// an isolate where the reactive state is not reachable.
+  static Future<UserChannelInfo?> getActiveAccountChannelIsolate(String dataDirectory, {required String encryptionKey}) async {
+    final inMemory = activeAccountDetails.value;
+    if (inMemory != null) return inMemory;
+    try {
+      final file = File('$dataDirectory/${YoutiAccountManager.sessionFileName}');
+      if (!await file.exists()) return null;
+      final json = jsonDecode(await file.readAsString());
+      if (json is! Map) return null;
+      final channelId = json['channelId'] as String?;
+      final name = json['name'] as String?;
+      if (channelId == null || name == null) return null;
+      return UserChannelInfo(id: channelId, title: name, thumbnails: const [], handler: '');
+    } catch (_) {
+      return null;
+    }
+  }
 
-  static Future<void> resetSession() async {}
-  static void dispose() {}
+  /// Drops visitor data and every cache, forcing the next request to build a
+  /// fresh session.
+  static Future<void> resetSession() async {
+    InnerTubeHttp.visitorData = null;
+    InnerTubePlayer.clearCache();
+    InnerTubeMeta.clear();
+    PlayerJsCache.clear();
+    CipherState.reset();
+    _lastSessionReset = DateTime.now();
+  }
+
+  static void dispose() {
+    InnerTubePlayer.clearCache();
+    InnerTubeMeta.clear();
+    PlayerJsCache.clear();
+    CipherState.reset();
+  }
 }

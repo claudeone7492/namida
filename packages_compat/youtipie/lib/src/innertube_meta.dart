@@ -68,6 +68,8 @@ class InnerTubeMeta {
 
   static void invalidate(String videoId) => _cache.remove(videoId);
 
+  static void clear() => _cache.clear();
+
   static Future<VideoMeta?> fetch(String videoId) {
     if (videoId.isEmpty) return Future.value();
     final hit = cached(videoId);

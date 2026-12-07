@@ -34,6 +34,9 @@ class YoutiAccountManager {
 
   static const _fileName = 'youtipie_session.json';
 
+  /// File name of the persisted session inside the cache directory.
+  static String get sessionFileName => _fileName;
+
   static Future<UserChannelInfo?> signIn({
     required LoginPageConfiguration pageConfig,
     required YoutiLoginProgressCallback onProgress,

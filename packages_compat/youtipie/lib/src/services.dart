@@ -6,7 +6,13 @@ import 'dart:typed_data';
 
 import 'package:nampack/reactive/reactive.dart';
 
+import 'cipher_state.dart';
+import 'innertube_meta.dart';
+import 'innertube_player.dart';
+import 'player_js.dart';
+
 import '../class/cache_details.dart';
+import '../class/streams/hls_variant.dart';
 import '../class/channels/channel_info.dart';
 import '../class/channels/channel_page_about.dart';
 import '../class/channels/channel_page_result.dart';
@@ -103,7 +109,15 @@ class CacheManager {
   static String? directory;
 
   void init(String directory) => CacheManager.directory = directory;
-  void closeAll() {}
+
+  /// Drops every in-memory cache the backend keeps. On-disk entries stay; they
+  /// are keyed by video id and re-validated when read.
+  void closeAll() {
+    InnerTubePlayer.clearCache();
+    InnerTubeMeta.clear();
+    PlayerJsCache.clear();
+    MemoryCache.clearAll();
+  }
 }
 
 class MemoryCache {
@@ -114,6 +128,11 @@ class MemoryCache {
   static final Map<String, StreamInfoItem> _streamInfoItems = {};
 
   ({Map<String, StreamInfoItem> temp}) get streamInfoItem => (temp: _streamInfoItems);
+
+  static void clearAll() {
+    _streamInfoItems.clear();
+    ChannelThumbnailCache.clear();
+  }
 }
 
 class ChannelThumbnailCache {
@@ -127,16 +146,44 @@ class ChannelThumbnailCache {
   }
 
   List<YoutiPieThumbnail>? get(String channelId) => _thumbnails[channelId];
+
+  static void clear() => _thumbnails.clear();
 }
 
 class CipherService {
   const CipherService();
 
-  bool get isPrepared => true;
-  String? get jsPlayerVersion => null;
-  int? get signatureTimestamp => null;
-  bool get didFailedToExtractJsCode => false;
-  Future<bool> prepareJSPlayer({required String cacheDirectoryPath}) async => true;
+  /// A challenge solver is installed, which is what makes `sig`/`n` solvable.
+  bool get isPrepared => CipherState.solverInstalled == BaseSolverFlag.installed;
+
+  /// Hash of the player JS the last response pointed at.
+  String? get jsPlayerVersion {
+    final url = CipherState.lastPlayerUrl;
+    if (url == null) return null;
+    final match = RegExp(r'/player/([^/]+)/').firstMatch(url);
+    return match?.group(1) ?? url.split('/').last;
+  }
+
+  /// `sts` from the last player response.
+  int? get signatureTimestamp => CipherState.lastSignatureTimestamp;
+
+  /// True when the last response needed a challenge the solver could not answer.
+  bool get didFailedToExtractJsCode => CipherState.lastSolveFailed;
+
+  /// True when the last response still carried ciphered formats.
+  bool get sawCipheredFormats => CipherState.sawCipheredFormats;
+
+  DateTime? get lastPreparedAt => CipherState.lastPreparedAt;
+
+  /// Points the player-JS cache at [cacheDirectoryPath] and warms the JS of the
+  /// last seen player. Returns whether challenges can be solved afterwards.
+  Future<bool> prepareJSPlayer({required String cacheDirectoryPath}) async {
+    PlayerJsCache.configureCache(Directory(cacheDirectoryPath));
+    final url = CipherState.lastPlayerUrl;
+    if (url != null) await PlayerJsCache.fetch(url);
+    CipherState.lastPreparedAt = DateTime.now();
+    return isPrepared;
+  }
 }
 
 class PoTokenService {
@@ -215,14 +262,23 @@ class VideoService {
     final text = await InnerTubeApi.getText(masterUrl);
     if (text == null) return null;
     final variants = <HlsVariant>[];
-    for (final rawLine in const LineSplitter().convert(text)) {
-      final line = rawLine.trim();
+    final lines = const LineSplitter().convert(text);
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i].trim();
       if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
       final bandwidth = int.tryParse(RegExp(r'BANDWIDTH=(\d+)').firstMatch(line)?.group(1) ?? '') ?? 0;
       final height = int.tryParse(RegExp(r'RESOLUTION=\d+x(\d+)').firstMatch(line)?.group(1) ?? '') ?? 0;
-      variants.add(HlsVariant(height: height, bandwidth: bandwidth));
+      // The variant uri is the first non-comment line after the tag.
+      String? uri;
+      for (var j = i + 1; j < lines.length; j++) {
+        final next = lines[j].trim();
+        if (next.isEmpty || next.startsWith('#')) continue;
+        uri = next;
+        break;
+      }
+      variants.add(HlsVariant(height: height, bandwidth: bandwidth, uri: uri));
     }
-    return HlsMasterPlaylist(variants: variants);
+    return HlsMasterPlaylist(variants: variants, rawText: text);
   }
 
   Future<File?> fetchMusicVideoThumbnailToFile({required String id, required String filePath}) async {
