@@ -1,0 +1,72 @@
+name: debug_apk
+
+# Diagnostic builds: a debug APK with the play-path log enabled, published as a
+# rolling prerelease so it can be downloaded without a GitHub login.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/ported-sources-cast-recognition
+
+permissions:
+  contents: write
+
+jobs:
+  build_debug_apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Free disk space
+        continue-on-error: true
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt clean
+          df -h /
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: pubspec.yaml
+          cache: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Rust for the native build hooks
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Build debug APK
+        run: flutter build apk --debug --target-platform android-arm64
+
+      - name: Rename
+        run: cp build/app/outputs/flutter-apk/app-debug.apk boss-8.8.0-beta-arm64-v8a-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boss-debug-arm64-v8a
+          path: boss-8.8.0-beta-arm64-v8a-debug.apk
+          retention-days: 30
+
+      - name: Publish rolling debug release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-build
+          name: Boss debug build
+          body: |
+            Debug build of the current branch. Stream resolution decisions and
+            player errors are written to /storage/emulated/0/Download/boss_yt_play.log.
+          prerelease: true
+          files: boss-8.8.0-beta-arm64-v8a-debug.apk
+          fail_on_unmatched_files: true
