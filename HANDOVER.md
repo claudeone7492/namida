@@ -130,6 +130,24 @@ flutter build apk --release --target-platform android-arm64 --split-per-abi
 
 `flutter analyze` over `lib/` is clean; remaining errors are all in `test/` (pre-existing missing `playlist_manager` module).
 
+## YouTube tap-to-play: root cause (fixed)
+
+The compat `youtipie` package parsed only `?expire=` for stream freshness. Every
+audio URL the resolver returns is an HLS manifest on `manifest.googlevideo.com`
+whose expiry lives in the **path** (`/expire/<ts>/`) and whose query string is
+empty, so `hasExpired()` always answered "fresh" and the cache kept handing the
+player URLs that had died hours earlier. Live check after the fix:
+`expire=1796691090 now=1796669490 ttl=360m`.
+
+Also fixed: `toMap`/`fromMap` dropped `playability` (so every cached result read
+as `unavailable`), `codecs` folded into `mimeType` was ignored, and the HLS
+fallback lost the duration the InnerTube answer already carried.
+
+`lib/youtube/yt_play_debug.dart` records the whole chain (cache read, expiry,
+resolve, chosen URL, player error) and writes it to
+`/storage/emulated/0/Download/boss_yt_play.log` on every resolve and on every
+playback error.
+
 ## Served APK
 
 `assembleRelease` now completes (134 s). The FFmpegKit native-asset step was the

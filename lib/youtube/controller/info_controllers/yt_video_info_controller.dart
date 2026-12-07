@@ -112,6 +112,13 @@ class _VideoInfoController {
       details: forceRequest ? ExecuteDetails.kForceRequest : null,
       client: _usedClient,
     );
+    YtPlayDebug.log(
+      'fetch',
+      'id=$videoId client=${_usedClient.name} force=$forceRequest ok=${res != null} '
+      'playability=${res?.playability.status.name} audio=${res?.audioStreams.length} '
+      'video=${res?.videoStreams.length} mixed=${res?.mixedStreams.length} '
+      'first=${YtPlayDebug.describeUrl(res?.audioStreams.firstOrNull?.url)}',
+    );
     if (res != null && res.playability.status != VideoPlayabiltyStatus.ok) {
       VideoController.inst.videosPriorityManager.setVideoPriority(videoId, CacheVideoPriority.VIP);
     }
@@ -132,6 +139,12 @@ class _VideoInfoController {
   Future<VideoStreamsResult?> fetchVideoStreamsCache(String videoId, {bool bypassJSCheck = false, bool infoOnly = true}) async {
     final res = YoutiPie.cacheBuilder.forVideoStreams(videoId: videoId);
     final cached = await res.read();
+    YtPlayDebug.log(
+      'cache-read',
+      'id=$videoId hit=${cached != null} expired=${cached?.hasExpired()} '
+      'playability=${cached?.playability.status.name} audio=${cached?.audioStreams.length} '
+      'first=${YtPlayDebug.describeUrl(cached?.audioStreams.firstOrNull?.url)}',
+    );
     if (infoOnly) return cached;
     if (cached == null || cached.client != _usedClient) return null;
     if (_requiresJSPlayer && bypassJSCheck == false) {

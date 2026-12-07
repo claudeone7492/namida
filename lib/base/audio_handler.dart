@@ -78,6 +78,7 @@ import 'package:namida/youtube/controller/youtube_history_controller.dart';
 import 'package:namida/youtube/controller/youtube_info_controller.dart';
 import 'package:namida/youtube/controller/youtube_playlist_controller.dart';
 import 'package:namida/youtube/widgets/yt_thumbnail.dart';
+import 'package:namida/youtube/yt_play_debug.dart';
 
 part 'audio_handler.notification_buttons.dart';
 
@@ -1103,6 +1104,12 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
   // -- mid-play errors are mostly expired urls or network drops, a reload usually fixes them
   Future<void> _onYoutubePlayError(YoutubeID item, Object e, StackTrace st) async {
     logger.error('Error playing video', e: e, st: st);
+    YtPlayDebug.log('yt-play-error', 'item=${item.id} error=$e');
+    unawaited(
+      YtPlayDebug.save(reason: 'yt play error ${item.id}').then((path) {
+        if (path != null) snackyy(message: 'Play log saved: $path', top: false);
+      }),
+    );
     final loadId = _latestItemLoadId;
     final positionMS = currentPositionMS.value;
     final lastRetry = _ytPlayErrorLastRetry;
@@ -1783,6 +1790,15 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     bool showErrors = true,
   }) async {
     final forceRequest = streamsResult == null || streamsResult.hasExpired();
+    YtPlayDebug.log(
+      'resolve',
+      'item=${item.id} cache=${streamsResult == null ? 'miss' : 'hit'} '
+      'expired=${streamsResult == null ? '-' : streamsResult.hasExpired()} force=$forceRequest '
+      'playability=${streamsResult?.playability.status.name} '
+      'audio=${streamsResult?.audioStreams.length} video=${streamsResult?.videoStreams.length} '
+      'mixed=${streamsResult?.mixedStreams.length} '
+      'first=${YtPlayDebug.describeUrl(streamsResult?.audioStreams.firstOrNull?.url)}',
+    );
     if (forceRequest) {
       streamsResult = await YoutubeInfoController.video.fetchVideoStreams(item.id).catchError((e) {
         if (showErrors) snackyy(message: 'Error getting streams: $e', top: false, isError: true);
@@ -1790,7 +1806,12 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
       });
     }
 
-    if (streamsResult == null) return null;
+    if (streamsResult == null) {
+      YtPlayDebug.log('resolve', 'item=${item.id} no streams after refetch');
+      unawaited(YtPlayDebug.save(reason: 'no streams ${item.id}'));
+      return null;
+    }
+    unawaited(YtPlayDebug.save(reason: 'resolved ${item.id}'));
 
     final audiostreams = streamsResult.audioStreams;
     final videoStreams = streamsResult.videoStreams;
@@ -2008,6 +2029,12 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     if (item.id.isDummyVideoId) return null;
 
     VideoStreamsResult? streamsResult = await YoutubeInfoController.video.fetchVideoStreamsCache(item.id);
+    YtPlayDebug.log(
+      'prepare',
+      'item=${item.id} cached=${streamsResult != null} expired=${streamsResult?.hasExpired()} '
+      'playability=${streamsResult?.playability.status.name} audio=${streamsResult?.audioStreams.length} '
+      'first=${YtPlayDebug.describeUrl(streamsResult?.audioStreams.firstOrNull?.url)}',
+    );
 
     Duration? duration = streamsResult?.audioStreams.firstOrNull?.duration;
     VideoStreamInfo? ytNotificationVideoInfo = streamsResult?.info;

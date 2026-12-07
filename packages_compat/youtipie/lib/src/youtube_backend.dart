@@ -207,10 +207,13 @@ Future<bool> _isPlayableUrl(String? url) async {
 }
 
 AudioStream _audioStream(yte.AudioStreamInfo stream, Duration? duration) {
-  final codec = stream.codec.parameters['codecs'] ?? stream.codec.mimeType;
+  // HLS audio arrives as a playlist: its mime type describes the container,
+  // not the audio codec, and every track is AAC in an MPEG-TS/MP4 wrapper.
+  final isPlaylist = stream.codec.mimeType.contains('mpegurl');
+  final codec = isPlaylist ? 'mp4a.40.2' : (stream.codec.parameters['codecs'] ?? stream.codec.mimeType);
   return AudioStream(
     itag: stream.tag,
-    codecInfo: CodecInfo(isAudio: true, container: stream.container.name, codec: codec),
+    codecInfo: CodecInfo(isAudio: true, container: isPlaylist ? 'mp4' : stream.container.name, codec: codec),
     bitrate: stream.bitrate.bitsPerSecond,
     sizeInBytes: stream.size.totalBytes,
     quality: stream.qualityLabel,
@@ -299,7 +302,10 @@ class YoutubeBackend {
 
     try {
       final manifest = await _yt.videos.streams.getManifest(videoId, requireWatchPage: false);
-      final duration = video?.duration ?? (meta?.durationSeconds == null ? null : Duration(seconds: meta!.durationSeconds!));
+      final duration = video?.duration ??
+          (meta?.durationSeconds == null ? null : Duration(seconds: meta!.durationSeconds!)) ??
+          (resolved.audio.isEmpty ? null : resolved.audio.first.duration) ??
+          (resolved.video.isEmpty ? null : resolved.video.first.duration);
       // HLS variants survive YouTube's bot checks when the direct URLs return 403.
       final hlsAudio = manifest.hls.whereType<yte.HlsAudioStreamInfo>().toList();
       final hlsVideo = manifest.hls.whereType<yte.HlsVideoStreamInfo>().toList();

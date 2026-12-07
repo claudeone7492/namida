@@ -496,7 +496,10 @@ class InnerTubePlayer {
 
   static CodecInfo _codecInfo(String mimeType, String codecs, {required bool muxed}) {
     final container = mimeType.split('/').last.split(';').first.trim();
-    final codec = codecs.split(',').first.trim();
+    // Some player responses fold the codec into the mime type
+    // (`audio/mp4; codecs="mp4a.40.2"`) and omit the separate `codecs` field.
+    final fromMime = RegExp(r'codecs="?([^";]+)"?').firstMatch(mimeType)?.group(1) ?? '';
+    final codec = (codecs.isEmpty ? fromMime : codecs).split(',').first.trim();
     return CodecInfo(
       isAudio: mimeType.startsWith('audio/'),
       container: container,

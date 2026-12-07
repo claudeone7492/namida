@@ -54,20 +54,50 @@ class VideoStreamsResult extends MapSerializable {
     return result;
   }
 
-  /// A stream URL is only reusable while its `expire` query parameter is in
-  /// the future. Treat anything expiring within five minutes as stale.
+  static const _expiryMargin = Duration(minutes: 5);
+
+  /// Seconds since epoch at which [url] stops working.
+  ///
+  /// Progressive URLs carry `?expire=<ts>`, but the manifest/HLS URLs that the
+  /// player actually uses put it in the path (`.../expire/<ts>/...`) with no
+  /// query string at all, so both shapes have to be read.
+  static int? expiryOf(String? url) {
+    if (url == null || url.isEmpty) return null;
+    final uri = Uri.tryParse(url);
+    if (uri == null) return null;
+    final fromQuery = int.tryParse(uri.queryParameters['expire'] ?? '');
+    if (fromQuery != null) return fromQuery;
+    final segments = uri.pathSegments;
+    final index = segments.indexOf('expire');
+    if (index >= 0 && index + 1 < segments.length) {
+      final fromPath = int.tryParse(segments[index + 1]);
+      if (fromPath != null) return fromPath;
+    }
+    final match = RegExp(r'(?:^|[/?&])expire[=/](\d+)').firstMatch(url);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  /// True when any playable URL is at or past its expiry, or when there is
+  /// nothing playable at all. URLs without a readable expiry are treated as
+  /// usable; anything within five minutes of expiring counts as expired.
   bool hasExpired() {
-    final url = audioStreams.isNotEmpty
-        ? audioStreams.first.url
-        : mixedStreams.isNotEmpty
-        ? mixedStreams.first.url
-        : videoStreams.isNotEmpty
-        ? videoStreams.first.url
-        : null;
-    if (url == null) return true;
-    final expire = int.tryParse(Uri.tryParse(url)?.queryParameters['expire'] ?? '');
-    if (expire == null) return false;
-    return DateTime.now().millisecondsSinceEpoch ~/ 1000 > expire - 300;
+    final urls = <String>[
+      if (hlsManifestUrl != null) hlsManifestUrl!,
+      for (final stream in audioStreams)
+        if (stream.url != null) stream.url!,
+      for (final stream in mixedStreams)
+        if (stream.url != null) stream.url!,
+      for (final stream in videoStreams)
+        if (stream.url != null) stream.url!,
+    ];
+    if (urls.isEmpty) return true;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    for (final url in urls) {
+      final expire = expiryOf(url);
+      if (expire == null) continue;
+      if (now > expire - _expiryMargin.inSeconds) return true;
+    }
+    return false;
   }
 
   factory VideoStreamsResult.fromMap(Map<Object?, Object?> map) {
@@ -84,6 +114,8 @@ class VideoStreamsResult extends MapSerializable {
     List<T> streams<T>(Object? raw, T Function(Map<Object?, Object?>) decode) =>
         (raw as List?)?.whereType<Map>().map((item) => decode(item.cast<Object?, Object?>())).toList() ?? const [];
     final info = map['info'];
+    final playability = map['playability'];
+    final messages = (playability is Map ? playability['messages'] : null) as List?;
     return VideoStreamsResult(
       videoId: map['videoId'] as String? ?? '',
       client: client,
@@ -91,6 +123,17 @@ class VideoStreamsResult extends MapSerializable {
       videoStreams: streams(map['videoStreams'], VideoStream.fromMap),
       mixedStreams: streams(map['mixedStreams'], VideoStream.fromMap),
       info: info is Map ? VideoStreamInfo.fromMap(info.cast<Object?, Object?>()) : null,
+      playability: playability is Map
+          ? VideoPlayabilty(
+              status: playability['status'] == VideoPlayabiltyStatus.ok.name
+                  ? VideoPlayabiltyStatus.ok
+                  : VideoPlayabiltyStatus.unavailable,
+              reason: playability['reason'] as String?,
+              messages: messages?.map((message) => '$message').toList(),
+            )
+          : const VideoPlayabilty(),
+      hlsManifestUrl: map['hlsManifestUrl'] as String?,
+      dashManifestUrl: map['dashManifestUrl'] as String?,
     );
   }
 
@@ -102,6 +145,13 @@ class VideoStreamsResult extends MapSerializable {
     'videoStreams': videoStreams.map((item) => item.toMap()).toList(),
     'mixedStreams': mixedStreams.map((item) => item.toMap()).toList(),
     if (info != null) 'info': info!.toMap(),
+    'playability': {
+      'status': playability.status.name,
+      if (playability.reason != null) 'reason': playability.reason,
+      if (playability.messages != null) 'messages': playability.messages,
+    },
+    if (hlsManifestUrl != null) 'hlsManifestUrl': hlsManifestUrl,
+    if (dashManifestUrl != null) 'dashManifestUrl': dashManifestUrl,
   };
 }
 
