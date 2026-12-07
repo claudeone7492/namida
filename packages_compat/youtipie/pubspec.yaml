@@ -19,8 +19,8 @@ dependencies:
     path: ../namico_login_manager
   rhttp:
     git:
-      url: https://codeberg.org/MSOB7YY/rhttp
-      path: rhttp
+      url: https://github.com/sunO2/rhttp
+      ref: eecda0eb860f6c6af75fb4912138f2bbb4f38678
 
 
 dev_dependencies:

@@ -47,6 +47,7 @@ class Branding {
   static const String excludedArtistName = 'bossblingz';
 
   static const String featuredArtistDisplayName = 'Bossblingzs';
+  static const String featuredArtistAudiomackUser = 'boss_blingzs';
 
   /// Public YouTube channels that publish Bossblingzs music. Videos are still
   /// filtered by title so unrelated uploads on the same channel are ignored.
@@ -83,6 +84,11 @@ class Branding {
   static const String dailyNotificationChannelDescription =
       'Six daily music picks, including Bossblingzs at the start and end of the day.';
   static const String dailyNotificationPayloadPrefix = 'boss_daily:';
+  static const String bossReleaseChannelId = 'boss_releases';
+  static const String bossReleaseChannelName = 'New releases';
+  static const String bossReleaseChannelDescription =
+      'New releases from the featured artist, delivered when they drop.';
+  static const int bossReleaseFirstId = 5200;
   static const int dailyNotificationFirstId = 4200;
   static const int dailyNotificationDaysAhead = 7;
 

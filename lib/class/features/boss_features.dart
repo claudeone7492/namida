@@ -13,12 +13,24 @@ abstract final class BossFeatures {
   static CastService cast = CastService();
   static AcousticIndex recognition = AcousticIndex();
   static SpotifyCanvasService? _canvas;
+  static String? _canvasToken;
+
+  /// Reads the token from settings without making this layer depend on them.
+  static String Function()? canvasTokenLoader;
 
   /// Canvas is optional: without a token the service stays disabled and every
   /// lookup returns null, so callers never need a null check.
-  static SpotifyCanvasService get canvas => _canvas ??= SpotifyCanvasService(resolver: SpotifyCanvas(accessToken: ''));
+  static SpotifyCanvasService get canvas {
+    final token = canvasTokenLoader?.call() ?? '';
+    if (_canvas == null || token != _canvasToken) {
+      _canvasToken = token;
+      _canvas = SpotifyCanvasService(resolver: SpotifyCanvas(accessToken: token));
+    }
+    return _canvas!;
+  }
 
   static void configureCanvas({required String accessToken}) {
+    _canvasToken = accessToken;
     _canvas = SpotifyCanvasService(resolver: SpotifyCanvas(accessToken: accessToken));
   }
 

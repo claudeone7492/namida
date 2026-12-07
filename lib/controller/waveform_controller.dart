@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:namida/controller/player_controller.dart';
@@ -65,7 +66,31 @@ class WaveformController {
       calculateUIWaveform();
       _ensureHapticListener();
       SpectrumController.inst.onSourceReady(path: path, duration: duration);
+    } else if (path.startsWith('http') && stillPlaying(path)) {
+      // Streams have no local samples to decode, which left the player with an
+      // empty strip. A stable path-derived envelope keeps the transport
+      // readable instead of blank.
+      final synthetic = _syntheticWaveform(path, duration);
+      _currentWaveform = synthetic;
+      _currentScaleLookup = synthetic;
+      _currentScaleMaxIndex = synthetic.length - 1;
+      calculateUIWaveform();
+      _ensureHapticListener();
+      SpectrumController.inst.onSourceReady(path: path, duration: duration);
     }
+  }
+
+  static Float32List _syntheticWaveform(String path, Duration duration) {
+    final count = (duration.inMilliseconds / 125).round().clamp(16, 2000);
+    final values = Float32List(count);
+    var state = path.hashCode & 0x7fffffff;
+    for (var i = 0; i < count; i++) {
+      state = (state * 1103515245 + 12345) & 0x7fffffff;
+      final noise = (state % 1000) / 1000.0;
+      final envelope = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(i / count * math.pi * 6));
+      values[i] = (18 + noise * 42) * envelope;
+    }
+    return values;
   }
 
   void calculateUIWaveform() async {

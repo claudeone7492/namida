@@ -14,6 +14,7 @@ class BossSong {
   final BossSongSource source;
   final String? audiomackPath;
   final String? youtubeId;
+  final String? artUrl;
 
   const BossSong({
     required this.key,
@@ -23,7 +24,11 @@ class BossSong {
     required this.source,
     this.audiomackPath,
     this.youtubeId,
+    this.artUrl,
   });
+
+  String? get artworkUrl =>
+      artUrl ?? (youtubeId != null ? 'https://i.ytimg.com/vi/$youtubeId/hqdefault.jpg' : null);
 
   factory BossSong.fromAudiomack(BossAudiomackSong song) {
     return BossSong(
@@ -33,6 +38,7 @@ class BossSong {
       duration: song.duration,
       source: BossSongSource.audiomack,
       audiomackPath: BossAudiomack.pathFor(song),
+      artUrl: BossAudiomack.artUrlFor(song.id),
     );
   }
 }

@@ -52,6 +52,46 @@ class BossAudiomack {
     BossAudiomackSong(id: 90282484, title: 'Your Waist', artist: 'Nelvani feat. Bossblingzs', duration: 163, slug: 'your-waist', uploader: 'nelvanimusic'),
   ];
 
+
+  /// Cover art captured from each song's Audiomack page. The player and the
+  /// notification both use these instead of a generic placeholder.
+  static const Map<int, String> _artUrls = {
+    79887778: 'https://i.audiomack.com/boss_blingzs/25bdaa3610.webp?width=1200',
+    79887711: 'https://i.audiomack.com/boss_blingzs/35af228c5f.webp?width=1200',
+    79887644: 'https://i.audiomack.com/boss_blingzs/f6055fcb9e.webp?width=1200',
+    22309656: 'https://i.audiomack.com/boss_blingzs/79e8ec2199.webp?width=1200',
+    22241505: 'https://i.audiomack.com/boss_blingzs/9ed80ea4ce.webp?width=1200',
+    22241087: 'https://i.audiomack.com/boss_blingzs/848f545259.webp?width=1200',
+    21758231: 'https://i.audiomack.com/boss_blingzs/6116be1ab3.webp?width=1200',
+    20060696: 'https://i.audiomack.com/boss_blingzs/78b55364f5.webp?width=1200',
+    20060697: 'https://i.audiomack.com/boss_blingzs/fba547a2ad.webp?width=1200',
+    20023978: 'https://i.audiomack.com/boss_blingzs/694fc60003.webp?width=1200',
+    19966212: 'https://i.audiomack.com/boss_blingzs/c3b9b02def.webp?width=1200',
+    19670811: 'https://i.audiomack.com/boss_blingzs/0313dcf053.webp?width=1200',
+    14738758: 'https://i.audiomack.com/exploit7492/ddd962578c.webp?width=1200',
+    14738745: 'https://i.audiomack.com/exploit7492/ddd962578c.webp?width=1200',
+    14738744: 'https://i.audiomack.com/exploit7492/ddd962578c.webp?width=1200',
+    12636369: 'https://i.audiomack.com/boss7492/80b12d3540.webp?width=1200',
+    12636362: 'https://i.audiomack.com/exploit7492/ddd962578c.webp?width=1200',
+    12181263: 'https://i.audiomack.com/boss7492/4e5fe82968.webp?width=1200',
+    11972340: 'https://i.audiomack.com/exploit7492/ddd962578c.webp?width=1200',
+    11472954: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472955: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472958: 'https://i.audiomack.com/exploit7492/e66b8a9ee6.webp?width=1200',
+    11472959: 'https://i.audiomack.com/default-song-image.webp?width=1200',
+    11472960: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472961: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472962: 'https://i.audiomack.com/default-song-image.webp?width=1200',
+    11472963: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472972: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472973: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    11472974: 'https://i.audiomack.com/exploit7492/abe81efeac.webp?width=1200',
+    94914883: 'https://i.audiomack.com/Jeamiyinx/7981b9365c.webp?width=1200',
+    90282484: 'https://i.audiomack.com/heisnelvani/bbaa674c6e.webp?width=1200',
+  };
+
+  static String? artUrlFor(int id) => _artUrls[id];
+
   static String pathFor(BossAudiomackSong song) => '$baseUrl${song.uploader}/song/${song.slug}?boss_id=${song.id}';
 
   static bool isBossAudiomackPath(String path) => path.startsWith(baseUrl) && Uri.tryParse(path)?.queryParameters.containsKey('boss_id') == true;

@@ -61,8 +61,11 @@ object PeerShare {
                         // vendor. A null title falls back to the app label, and
                         // the connected text replaces upstream's
                         // "Connected as <deviceId>".
-                        notificationConnectedText = context.getString(
+                        notificationTitle = context.getString(
                             R.string.bandwidth_share_notification_connected,
+                        ),
+                        notificationConnectedText = context.getString(
+                            R.string.bandwidth_share_notification_text,
                         ),
                         onStatusChange = { s -> broadcast(statusName(s)) },
                     ),

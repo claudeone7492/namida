@@ -52,12 +52,17 @@ class SearchPage extends YoutubePage<_InitialData> {
   }) async {
     final url =
         'https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent(queryString)}&sp=${filter.value}';
-    final page = await retry(httpClient, () async {
-      final raw = await httpClient.getString(url);
-      return SearchPage.parse(raw, queryString);
-    });
-    if (page.searchContent.isNotEmpty) {
-      return page;
+    try {
+      final page = await retry(httpClient, () async {
+        final raw = await httpClient.getString(url);
+        return SearchPage.parse(raw, queryString);
+      });
+      if (page.searchContent.isNotEmpty) {
+        return page;
+      }
+    } catch (_) {
+      // Bot checks and consent interstitials can replace the results page;
+      // the InnerTube endpoint still answers.
     }
     final fallback = await retry(
       httpClient,

@@ -302,10 +302,12 @@ class YoutubeHttpClient extends http.BaseClient {
       'context': const {
         'client': {
           'browserName': 'Chrome',
-          'browserVersion': '105.0.0.0',
+          'browserVersion': '131.0.0.0',
           'clientFormFactor': 'UNKNOWN_FORM_FACTOR',
           'clientName': "WEB",
-          'clientVersion': "2.20220921.00.00",
+          'clientVersion': "2.20261203.03.00",
+          'hl': 'en',
+          'gl': 'US',
         },
       },
       ...data,

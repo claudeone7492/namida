@@ -55,6 +55,8 @@ class _ExtraSettings extends _SettingsKeysWriter {
   late final audioConfigPageIndex = _key('audioConfigPageIndex', 0);
   late final widePlayerPageIndex = _key<int?>('widePlayerPageIndex', null);
 
+  late final spotifyCanvasToken = _key<String>('spotifyCanvasToken', '');
+
   late final windowMaximized = _key('windowMaximized', false);
   late final windowBounds = _key<Rect?>('windowBounds', null, codec: const _RectCodec());
   late final miniLyricsWindowBounds = _key<Rect?>('miniLyricsWindowBounds', null, codec: const _RectCodec());

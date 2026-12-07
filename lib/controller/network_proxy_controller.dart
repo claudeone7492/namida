@@ -327,7 +327,7 @@ class NetworkProxy {
 
   String toNoProxyText() => [...kDefaultBypass, ...bypass].join(',');
 
-  ProxySettings toRhttpProxySettings() => ProxySettings.proxy(toUrl(), noProxy: toNoProxyText());
+  ProxySettings toRhttpProxySettings() => ProxySettings.proxy(toUrl());
 
   /// chromium matches a plain domain exactly, curl style also matches its subdomains.
   List<String> toChromiumBypassRules() {

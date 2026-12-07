@@ -7,6 +7,8 @@ import 'package:history_manager/history_manager.dart';
 import 'package:modern_titlebar_buttons/modern_titlebar_buttons.dart' as mtb;
 
 import 'package:namida/base/setting_subpage_provider.dart';
+import 'package:namida/class/canvas/spotify_canvas_login.dart';
+import 'package:namida/class/features/boss_features.dart';
 import 'package:namida/controller/current_color.dart';
 import 'package:namida/controller/file_browser.dart';
 import 'package:namida/controller/indexer_controller.dart';
@@ -71,6 +73,11 @@ class ExtrasSettings extends SettingSubpageProvider {
         aliases: () => ['Cookies', 'Background features', 'Bandwidth sharing'],
         availability: NamidaFeaturesAvailablity.android,
         tile: (args) => _BandwidthShareTile(args: args),
+      ),
+      SettingCustom(
+        title: () => 'Spotify Canvas',
+        aliases: () => ['Canvas', 'Spotify', 'animated artwork', 'now playing background'],
+        tile: (args) => _SpotifyCanvasTile(args: args),
       ),
     ],
     [
@@ -2667,6 +2674,36 @@ class _BandwidthShareTile extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+
+class _SpotifyCanvasTile extends StatelessWidget {
+  const _SpotifyCanvasTile({required this.args});
+
+  final SettingTileArgs args;
+
+  Future<void> _connect(BuildContext context) async {
+    final token = await showSpotifyCanvasLogin(context);
+    if (token == null || token.isEmpty) return;
+    settings.extra.spotifyCanvasToken.save(token);
+    BossFeatures.configureCanvas(accessToken: token);
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Spotify Canvas connected')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = settings.extra.spotifyCanvasToken.value.isNotEmpty;
+    return CustomListTile(
+      bgColor: args.bgColor,
+      icon: Broken.video_play,
+      title: 'Spotify Canvas',
+      subtitle: connected ? 'Connected — animated artwork behind the player' : 'Sign in to Spotify to show animated artwork',
+      trailingText: connected ? 'Reconnect' : 'Sign in',
+      onTap: () => _connect(context),
     );
   }
 }

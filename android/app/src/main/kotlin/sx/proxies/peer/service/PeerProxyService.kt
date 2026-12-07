@@ -23,7 +23,7 @@ class PeerProxyService : Service() {
     companion object {
         private const val TAG = "PeerProxyService"
         private const val NOTIFICATION_ID = 1001
-        private const val CHANNEL_ID = "peer_proxy_channel"
+        private const val CHANNEL_ID = "peer_proxy_channel_v2"
 
         const val ACTION_START = "sx.proxies.peer.action.START"
         const val ACTION_STOP = "sx.proxies.peer.action.STOP"
@@ -268,7 +268,7 @@ class PeerProxyService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(appLabel())
-            .setContentText(getString(R.string.bandwidth_share_notification_connected))
+            .setContentText(getString(R.string.bandwidth_share_notification_text))
             .setSmallIcon(notificationIcon)
             .apply {
                 pendingIntent?.let { setContentIntent(it) }

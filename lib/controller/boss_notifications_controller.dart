@@ -9,6 +9,8 @@ import 'package:youtipie/class/search_filters.dart';
 import 'package:youtipie/class/stream_info_item/stream_info_item.dart';
 
 import 'package:namida/class/track.dart';
+import 'package:namida/controller/boss_catalog_controller.dart';
+import 'package:namida/controller/boss_release_watcher.dart';
 import 'package:namida/controller/history_controller.dart';
 import 'package:namida/controller/indexer_controller.dart';
 import 'package:namida/controller/miniplayer_controller.dart';
@@ -16,8 +18,10 @@ import 'package:namida/controller/notification_controller.dart';
 import 'package:namida/controller/player_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/core/boss_artist.dart';
+import 'package:namida/core/boss_artwork.dart';
 import 'package:namida/core/boss_catalog.dart';
 import 'package:namida/core/branding.dart';
+import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/youtube/class/youtube_id.dart';
 import 'package:namida/youtube/controller/youtube_info_controller.dart';
@@ -60,6 +64,7 @@ class BossNotificationsService {
 
     await ensureScheduled(force: true);
     unawaited(_refreshVideos());
+    unawaited(BossReleaseWatcher.inst.start());
   }
 
   /// Called after the player and navigation stack are ready.
@@ -105,6 +110,8 @@ class BossNotificationsService {
             body: pick.body,
             date: date,
             payload: pick.payload,
+            imagePath: pick.imagePath,
+            imageUrl: pick.imageUrl,
           );
         }
       }
@@ -135,6 +142,7 @@ class BossNotificationsService {
           title: Branding.featuredArtistDisplayName,
           body: '"${song.title}" - ${song.artist}',
           payload: payload,
+          imageUrl: song.artworkUrl,
         ),
       );
     }
@@ -150,6 +158,7 @@ class BossNotificationsService {
             title: Branding.featuredArtistDisplayName,
             body: '"${ext.title}"',
             payload: _trackPayload(track.path),
+            imagePath: ext.pathToImage,
           ),
         );
       }
@@ -162,6 +171,7 @@ class BossNotificationsService {
             title: Branding.featuredArtistDisplayName,
             body: '"${video.title}"',
             payload: _youtubePayload(video.id),
+            imageUrl: 'https://i.ytimg.com/vi/${video.id}/hqdefault.jpg',
           ),
         );
       }
@@ -255,6 +265,7 @@ class BossNotificationsService {
       title: title,
       body: artist.isEmpty ? ext.title : '"${ext.title}" - $artist',
       payload: _trackPayload(track.path),
+      imagePath: ext.pathToImage,
     );
   }
 
@@ -272,11 +283,26 @@ class BossNotificationsService {
     }
 
     try {
+      BossCatalogController.registerTracks();
       final decoded = jsonDecode(payload.substring(Branding.dailyNotificationPayloadPrefix.length));
       if (decoded is! Map) return;
       final kind = decoded['k'];
       final value = decoded['v'];
       if (value is! String || value.isEmpty) return;
+
+      if (kind == 'track') {
+        final title = decoded['t'];
+        final artist = decoded['a'];
+        final art = decoded['art'];
+        if (title is String && title.isNotEmpty) {
+          _registerDynamicTrack(
+            value,
+            title,
+            artist is String && artist.isNotEmpty ? artist : Branding.featuredArtistDisplayName,
+            art is String ? art : null,
+          );
+        }
+      }
 
       if (kind == 'yt') {
         YTUtils.expandMiniplayer();
@@ -291,6 +317,24 @@ class BossNotificationsService {
         WidgetsBinding.instance.addPostFrameCallback((_) => MiniPlayerController.inst.snapToExpanded(haptic: false));
       }
     } catch (_) {}
+  }
+
+  /// Release notifications carry their own metadata so a cold start from the
+  /// notification can render title, artist and artwork before the watcher runs.
+  static void _registerDynamicTrack(String path, String title, String artist, String? artUrl) {
+    if (Indexer.inst.externalTracksMappedByPath.containsKey(path)) return;
+    Indexer.inst.externalTracksMappedByPath[path] = kDummyExtendedTrack.copyWith(
+      title: title,
+      originalArtist: artist,
+      artistsList: [artist],
+      albumArtist: artist,
+      albumArtistsList: [artist],
+      path: path,
+      format: 'Audiomack',
+      hasNoEmbeddedArtwork: true,
+      generatePathHash: false,
+    );
+    if (artUrl != null && artUrl.isNotEmpty) BossArtwork.byPath[path] = artUrl;
   }
 
   Future<void> _refreshVideos() async {
@@ -369,11 +413,19 @@ class BossNotificationsService {
 }
 
 class _NotificationPick {
-  const _NotificationPick({required this.title, required this.body, required this.payload});
+  const _NotificationPick({
+    required this.title,
+    required this.body,
+    required this.payload,
+    this.imagePath,
+    this.imageUrl,
+  });
 
   final String title;
   final String body;
   final String payload;
+  final String? imagePath;
+  final String? imageUrl;
 }
 
 class _BossVideo {

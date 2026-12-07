@@ -74,14 +74,14 @@ class InnerTubeApi {
   static const webClient = InnerTubeClient(
     name: 'WEB',
     nameId: '1',
-    version: '2.20250101.00.00',
+    version: '2.20261203.03.00',
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   );
 
   static const musicClient = InnerTubeClient(
     name: 'WEB_REMIX',
     nameId: '67',
-    version: '1.20250101.01.00',
+    version: '1.20261130.07.00',
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   );
 

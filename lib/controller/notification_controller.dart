@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -325,6 +327,8 @@ class NotificationManager {
     required String body,
     required DateTime date,
     required String payload,
+    String? imagePath,
+    String? imageUrl,
   }) async {
     final location = tz.getLocation(Branding.dailyNotificationTimezone);
     final scheduledDate = tz.TZDateTime(
@@ -335,6 +339,15 @@ class NotificationManager {
       date.hour,
       date.minute,
     );
+    final artFile = await _notificationArtFile(imagePath, imageUrl);
+    final picture = artFile == null
+        ? null
+        : BigPictureStyleInformation(
+            FilePathAndroidBitmap(artFile),
+            largeIcon: FilePathAndroidBitmap(artFile),
+            contentTitle: title,
+            summaryText: body,
+          );
     await _flutterLocalNotificationsPlugin.zonedSchedule(
       id: id,
       title: title,
@@ -349,7 +362,8 @@ class NotificationManager {
           importance: Importance.high,
           priority: Priority.high,
           icon: 'ic_stat_musicnote',
-          styleInformation: BigTextStyleInformation(body),
+          styleInformation: picture ?? BigTextStyleInformation(body),
+          largeIcon: picture?.bigPicture,
         ),
         iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
         macOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
@@ -357,6 +371,78 @@ class NotificationManager {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       payload: payload,
     );
+  }
+
+  /// Immediate release notification, separate from the six daily slots.
+  static Future<void> showBossReleaseNotification({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    String? imagePath,
+    String? imageUrl,
+  }) async {
+    final artFile = await _notificationArtFile(imagePath, imageUrl);
+    final picture = artFile == null
+        ? null
+        : BigPictureStyleInformation(
+            FilePathAndroidBitmap(artFile),
+            largeIcon: FilePathAndroidBitmap(artFile),
+            contentTitle: title,
+            summaryText: body,
+          );
+    await _flutterLocalNotificationsPlugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          Branding.bossReleaseChannelId,
+          Branding.bossReleaseChannelName,
+          channelDescription: Branding.bossReleaseChannelDescription,
+          channelShowBadge: true,
+          importance: Importance.max,
+          priority: Priority.max,
+          icon: 'ic_stat_musicnote',
+          styleInformation: picture ?? BigTextStyleInformation(body),
+          largeIcon: picture?.bigPicture,
+        ),
+        iOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+        macOS: const DarwinNotificationDetails(presentAlert: true, presentBadge: true, presentSound: true),
+      ),
+      payload: payload,
+    );
+  }
+
+  /// Downloads a remote cover once and reuses it for every scheduled slot.
+  static Future<String?> _notificationArtFile(String? imagePath, String? imageUrl) async {
+    if (imagePath != null && File(imagePath).existsSync()) return imagePath;
+    if (imageUrl == null || imageUrl.isEmpty) return null;
+    try {
+      final dir = Directory('${Directory.systemTemp.path}/boss_notification_art');
+      await dir.create(recursive: true);
+      final file = File('${dir.path}/${imageUrl.hashCode}.img');
+      if (await file.exists() && await file.length() > 0) return file.path;
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      try {
+        final request = await client.getUrl(Uri.parse(imageUrl));
+        request.headers.set(HttpHeaders.userAgentHeader, 'Mozilla/5.0');
+        final response = await request.close().timeout(const Duration(seconds: 15));
+        if (response.statusCode != HttpStatus.ok) return null;
+        final builder = BytesBuilder(copy: false);
+        await for (final chunk in response) {
+          builder.add(chunk);
+        }
+        final bytes = builder.takeBytes();
+        if (bytes.isEmpty) return null;
+        await file.writeAsBytes(bytes, flush: true);
+        return file.path;
+      } finally {
+        client.close(force: true);
+      }
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<void> cancelBossDailyNotifications() async {

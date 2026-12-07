@@ -5,7 +5,9 @@ import 'dart:isolate';
 import 'package:flutter/material.dart';
 
 import 'package:namida/base/pull_to_refresh.dart';
+import 'package:namida/class/acoustic_recognition.dart';
 import 'package:namida/class/missing_track_matcher.dart';
+import 'package:namida/class/recognition/boss_recognition_service.dart';
 import 'package:namida/class/route.dart';
 import 'package:namida/class/track.dart';
 import 'package:namida/class/video.dart';
@@ -24,6 +26,7 @@ import 'package:namida/core/ntheme.dart';
 import 'package:namida/core/translations/language.dart';
 import 'package:namida/core/utils.dart';
 import 'package:namida/packages/three_arched_circle.dart';
+import 'package:namida/ui/pages/recognize_page.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/expandable_box.dart';
 import 'package:namida/ui/widgets/update_path_dialog_body.dart';
@@ -393,6 +396,40 @@ class _IndexerMissingTracksSubpageState extends State<IndexerMissingTracksSubpag
     setState(() => _isUpdatingPaths = false);
   }
 
+  Future<void> _onRecognizeTap(BuildContext context, String path) async {
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    final progress = ValueNotifier<({int done, int total})>((done: 0, total: 0));
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: ValueListenableBuilder(
+          valueListenable: progress,
+          builder: (context, value, _) => Row(
+            children: [
+              const SizedBox(width: 22.0, height: 22.0, child: CircularProgressIndicator(strokeWidth: 2.5)),
+              const SizedBox(width: 16.0),
+              Expanded(
+                child: Text(value.total == 0 ? 'Listening to the file…' : 'Comparing against the library… ${value.done}/${value.total}'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    List<RecognitionMatch> matches = const [];
+    try {
+      matches = await BossRecognitionService.inst.identify(
+        path,
+        onProgress: (done, total) => progress.value = (done: done, total: total),
+      );
+    } catch (_) {}
+    progress.dispose();
+    if (rootNavigator.canPop()) rootNavigator.pop();
+    if (!context.mounted) return;
+    await showRecognition(context, matches: matches, sampleLabel: path.toDisplayPath());
+  }
+
   @override
   Widget build(BuildContext context) {
     final shownPaths = _filteredPaths ?? _missingTracksPaths;
@@ -581,6 +618,12 @@ class _IndexerMissingTracksSubpageState extends State<IndexerMissingTracksSubpag
                                                                   active: isSelected,
                                                                 ),
                                                           const SizedBox(width: 4.0),
+                                                          NamidaIconButton(
+                                                            verticalPadding: 6.0,
+                                                            horizontalPadding: 4.0,
+                                                            icon: Broken.microphone_2,
+                                                            onPressed: () => _onRecognizeTap(context, path),
+                                                          ),
                                                           NamidaIconButton(
                                                             verticalPadding: 6.0,
                                                             horizontalPadding: 4.0,

@@ -22,6 +22,7 @@ import 'package:namida/packages/miniplayer_base.dart';
 import 'package:namida/ui/dialogs/set_lrc_dialog.dart';
 import 'package:namida/ui/pages/current_queue_page.dart';
 import 'package:namida/ui/widgets/artwork.dart';
+import 'package:namida/ui/widgets/cast/canvas_backdrop.dart';
 import 'package:namida/ui/widgets/cast/cast_button.dart';
 import 'package:namida/ui/widgets/custom_widgets.dart';
 import 'package:namida/ui/widgets/player_transport_controls.dart';
@@ -255,10 +256,13 @@ class _Artwork extends StatelessWidget {
                 child: SizedBox(
                   width: boxWidth,
                   height: boxHeight,
-                  child: MiniplayerArtwork(
-                    item: item,
-                    lyricsMaxSize: artworkMaxSize,
-                    showLyricsOverlay: false,
+                  child: CanvasBackdrop(
+                    trackId: item.key,
+                    fallback: MiniplayerArtwork(
+                      item: item,
+                      lyricsMaxSize: artworkMaxSize,
+                      showLyricsOverlay: false,
+                    ),
                   ),
                 ),
               );

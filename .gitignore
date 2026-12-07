@@ -83,3 +83,17 @@ docs_internal/*
 dart_defines.json
 dart_defines.*.json
 !dart_defines.example.json
+
+# extracted APK contents
+/AndroidManifest.xml
+/classes*.dex
+/resources.arsc
+/META-INF/
+/kotlin/
+/okhttp3/
+/res/
+/lib/arm64-v8a/
+/assets/dexopt/
+/assets/flutter_assets/
+/DebugProbesKt.bin
+/kotlin-tooling-metadata.json

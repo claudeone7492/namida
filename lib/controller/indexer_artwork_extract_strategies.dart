@@ -57,7 +57,10 @@ class _NetworkBasedArtworkExtractStrategy extends _ArtworkExtractStrategy {
     parent._pendingArtworksFullRes[imagePath] = Completer<void>();
 
     try {
-      final resBytes = await MusicWebServer.baseUrlToImage(track.path);
+      final bossArt = BossArtwork.urlForPath(track.path);
+      final resBytes = bossArt != null
+          ? await BossArtwork.fetch(bossArt)
+          : await MusicWebServer.baseUrlToImage(track.path);
       parent._putArtworkBytes(imagePath, resBytes);
       if (resBytes != null && parent.isNetworkArtworkCachingEnabled) {
         File(imagePath).writeAsBytes(resBytes).ignoreError();

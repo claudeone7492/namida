@@ -61,6 +61,7 @@ import 'package:namida/controller/rhythm_controller.dart';
 import 'package:namida/controller/screenshots_driver.dart';
 import 'package:namida/controller/scroll_search_controller.dart';
 import 'package:namida/controller/search_sort_controller.dart';
+import 'package:namida/class/features/boss_features.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/controller/shortcuts_controller.dart';
 import 'package:namida/controller/smtc_controller.dart';
@@ -123,6 +124,7 @@ void main(List<String> args) {
       installYoutubePoTokenProvider();
       installYoutubeLoginRunner();
       enableSabr();
+      BossFeatures.canvasTokenLoader = () => settings.extra.spotifyCanvasToken.value;
 
       final singleInstance = AppSingleInstanceBase.instance;
       if (singleInstance != null) {
