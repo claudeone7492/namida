@@ -132,5 +132,12 @@ flutter build apk --release --target-platform android-arm64 --split-per-abi
 
 ## Served APK
 
+`assembleRelease` now completes (134 s). The FFmpegKit native-asset step was the
+blocker; the `unzip` shim at `/home/openhands/.local/bin/unzip` resolves it as long
+as that directory is on `PATH`.
+
 - `https://work-1-jpkoovuaochfyfbm.prod-runtime.all-hands.dev/boss-8.8.0-beta-arm64-v8a.apk`
-- SHA-256 `4cc0a37d54b0ddc8305e80316ca83c696933fe75467b28732c68bd95d4bb48e1`
+- size 62,869,962 bytes, arm64-v8a, signed `CN=Project Boss, O=Boss, C=NG`
+  (cert SHA-256 `4a3243136c2eba8a1ded514be4122fb7bda94203fc8ddc7782f7e7973d498c3e`)
+- SHA-256 `0bc5cbca897acc3effe54639178d4a0eb6e024b4b5352b88c4a0fdab5e16e562`
+- The same directory serves the EQ parity page at `/`.
