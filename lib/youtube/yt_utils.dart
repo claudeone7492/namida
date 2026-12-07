@@ -77,19 +77,30 @@ class YTUtils {
 
   static void expandMiniplayer() {
     final st = MiniPlayerController.inst.ytMiniplayerKey.currentState;
-    if (st != null) st.animateToState(true);
-
-    // if the miniplayer wasnt already active, we wait till the queue get filled (i.e. miniplayer gets a state)
-    // it would be better if we had a callback instead of waiting 300ms.
-    // since awaiting [playOrPause] would take quite long.
-    if (st == null) {
-      Future.delayed(
-        const Duration(milliseconds: 300),
-        () => MiniPlayerController.inst.ytMiniplayerKey.currentState?.animateToState(true),
-      );
+    if (st != null) {
+      st.animateToState(true);
+    } else {
+      // The miniplayer only gets a state once the queue holds the video, and
+      // playOrPause can take far longer than a fixed delay: the outgoing player
+      // is disposed first, then the last position is persisted. Poll until the
+      // widget mounts instead of giving up after one attempt.
+      _expandWhenMiniplayerMounted();
     }
 
     YoutubeMiniplayerUiController.inst.resetGlowUnderVideo();
+  }
+
+  static void _expandWhenMiniplayerMounted({int attempt = 0}) {
+    const retryDelay = Duration(milliseconds: 50);
+    const maxAttempts = 200; // ~10s
+    Future.delayed(retryDelay, () {
+      final st = MiniPlayerController.inst.ytMiniplayerKey.currentState;
+      if (st != null) {
+        st.animateToState(true);
+      } else if (attempt < maxAttempts) {
+        _expandWhenMiniplayerMounted(attempt: attempt + 1);
+      }
+    });
   }
 
   static List<Widget> getVideoCacheStatusIcons({

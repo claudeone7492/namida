@@ -335,7 +335,11 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
   }
 
   Future<void> _updateYoutubeIDLastPosition(YoutubeID item, int lastPositionMS, int? itemEndMS) async {
-    int? dur = itemEndMS ?? (await YoutubeInfoController.utils.getVideoDuration(item.id))?.inMilliseconds;
+    // -- memory-only on purpose: this runs in beforeSkippingToItem, i.e. before
+    // the next queue is assigned. A network duration lookup here delays the
+    // miniplayer mount by a full round trip and the expand request gets lost.
+    final durSec = YoutubeInfoController.utils.getVideoDurationSecondsSyncTemp(item.id);
+    int? dur = itemEndMS ?? (durSec == null ? null : durSec * 1000);
 
     if (dur == null || dur <= 0) dur = currentItemDuration.value?.inMilliseconds ?? 0;
 
