@@ -72,7 +72,12 @@ class InnerTubeMeta {
     if (videoId.isEmpty) return Future.value();
     final hit = cached(videoId);
     if (hit != null) return Future.value(hit);
-    return _inFlight[videoId] ??= _resolve(videoId).whenComplete(() => _inFlight.remove(videoId));
+    // The callback must not return the removed future: whenComplete waits for a
+    // returned Future, and the removed entry is this very future, so returning
+    // it deadlocks the request forever.
+    return _inFlight[videoId] ??= _resolve(videoId).whenComplete(() {
+      _inFlight.remove(videoId);
+    });
   }
 
   static Future<VideoMeta?> _resolve(String videoId) async {

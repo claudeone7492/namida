@@ -40,10 +40,33 @@ Summary of what they asked, in order:
 - **Push notifications** — release payload carries `t`/`a`/`art`; `handlePayload` registers metadata and artwork before playing; release watcher parses escaped JSON and sends new drops as urgent notifications.
 - **Dependencies** — `rhttp` pinned to `sunO2/rhttp` @ `eecda0eb860f6c6af75fb4912138f2bbb4f38678` (2026-11-28).
 
+## Streaming fix (verified headlessly)
+
+Three defects made the streaming side hang with no metadata and no playback:
+
+1. `InnerTubeMeta.fetch` deadlocked. `whenComplete(() => _inFlight.remove(id))`
+   returned the removed future, and `whenComplete` waits for a returned future,
+   so the request waited on itself forever. Every caller of `fetchStreams`
+   awaited this and never returned.
+2. The PO token provider had the same self-awaiting `whenComplete`, so tokens
+   were never minted. `InnerTubeHttp.integrityDimensions` now also caps the
+   provider at 8 s.
+3. `YoutubeBackend.fetchStreams` returned early when only a muxed stream was
+   available (`playability: ok`, `audioStreams: 0`). The audio pipeline then had
+   nothing to play and failed silently. The fast path now requires audio-only
+   streams; otherwise the manifest fallback supplies them.
+
+Verification (`test/boss_stream_probe_test.dart`, real network):
+
+- Audiomack: signed URL resolved (`music.audiomack.com`), 206 audio/mp4.
+- YouTube metadata: 83-107 ms (previously never completed).
+- `fetchStreams`: `ok`, 2 audio + 13 video + 1 mixed in ~0.9 s.
+- Resolved audio URL: HTTP 206, `application/vnd.apple.mpegurl`.
+
 ## Not done
 
 - **Device test** — no Chromecast, no Spotify account, no on-device audio has exercised cast/Canvas/recognition. CASTV2 framing and the BotGuard WebView are the first-contact risks.
-- **YouTube playback from this host** — every InnerTube client returns `UNPLAYABLE` from the datacenter IP, so playback can only be confirmed on a phone.
+- **YouTube playback on a device** — the audio URL resolves and downloads from this host, but no phone has played it yet. There is no Android emulator in this sandbox: no `emulator` package, no `/dev/kvm`, and the CPU exposes no `vmx`/`svm`, so the app cannot be run here. Verification used `flutter test` against the real streaming code instead.
 
 ## Build
 

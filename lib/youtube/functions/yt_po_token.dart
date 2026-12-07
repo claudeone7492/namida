@@ -25,7 +25,11 @@ class BotGuardPoTokenProvider {
     final key = '${client.name}:$videoId';
     final hit = _cache[key];
     if (hit != null && DateTime.now().difference(hit.at) < cacheTtl) return Future.value(hit.token);
-    return _inFlight[key] ??= _mint(key).whenComplete(() => _inFlight.remove(key));
+    // Returning the removed future from whenComplete would make it wait on
+    // itself and never complete.
+    return _inFlight[key] ??= _mint(key).whenComplete(() {
+      _inFlight.remove(key);
+    });
   }
 
   Future<String?> _mint(String key) async {

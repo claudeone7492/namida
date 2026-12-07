@@ -739,7 +739,7 @@ class InnerTubeHttp {
     final provider = poTokenProvider;
     if (provider == null) return const {};
     try {
-      final token = await provider(videoId, client);
+      final token = await provider(videoId, client).timeout(const Duration(seconds: 8), onTimeout: () => null);
       if (token == null || token.isEmpty) return const {};
       return {
         'serviceIntegrityDimensions': {'poToken': token},

@@ -255,7 +255,11 @@ class YoutubeBackend {
       preferred: _preferredClient(client),
       contentKind: ClientSelection.infer(isMusic: isMusic, isLive: isLive, isEmbedded: isEmbedded),
     );
-    if (resolved.hasStreams) {
+    // A muxed-only answer is not playable by the audio pipeline: the player
+    // asks for audio streams, finds none, and the screen stays silent with no
+    // error. Only take the fast path when audio-only streams came back; the
+    // manifest fallback below yields proper audio tracks.
+    if (resolved.audio.isNotEmpty) {
       return VideoStreamsResult(
         videoId: videoId,
         client: client,
@@ -288,11 +292,14 @@ class YoutubeBackend {
       } else {
         videoStreams = manifest.videoOnly.whereType<yte.VideoStreamInfo>().toList();
       }
-      final audio = audioStreams.map((stream) => _audioStream(stream, duration)).toList();
+      final audio = audioStreams.isNotEmpty
+          ? audioStreams.map((stream) => _audioStream(stream, duration)).toList()
+          : resolved.audio;
       final videoOnly = videoStreams.map((stream) => _videoStream(stream, duration)).toList();
-      final mixed = (hlsMuxed.isNotEmpty ? hlsMuxed : manifest.muxed.whereType<yte.VideoStreamInfo>())
+      final manifestMixed = (hlsMuxed.isNotEmpty ? hlsMuxed : manifest.muxed.whereType<yte.VideoStreamInfo>())
           .map((stream) => _videoStream(stream, duration))
           .toList();
+      final mixed = manifestMixed.isNotEmpty ? manifestMixed : resolved.mixed;
       final hasStreams = audio.isNotEmpty || videoOnly.isNotEmpty || mixed.isNotEmpty;
       return VideoStreamsResult(
         videoId: videoId,
