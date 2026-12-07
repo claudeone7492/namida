@@ -9,6 +9,7 @@ import 'package:rhttp/rhttp.dart' show ProxySettings;
 import 'class/youtipie_feed/user_channel_info.dart';
 import 'core/enum.dart';
 import 'managers/account_manager.dart';
+import 'src/cache_dir.dart';
 import 'src/cipher_state.dart';
 import 'src/innertube_client.dart';
 import 'src/innertube_meta.dart';
@@ -100,7 +101,7 @@ export 'core/http.dart';
 export 'core/playlist_id_utils.dart';
 export 'core/url_utils.dart';
 export 'managers/account_manager.dart';
-export 'src/services.dart' show YoutiPiePlaylistEditCallbacks;
+export 'src/services.dart' show CacheBuilder, YoutiPiePlaylistEditCallbacks;
 export 'package:youtube_explode_dart/youtube_explode_dart.dart'
     show BaseEJSSolver, BaseJSChallengeSolver, EJSBuilder, JSChallengeType;
 export 'src/client_health.dart';
@@ -161,6 +162,9 @@ abstract final class YoutiPie {
   /// Called by the backend when a request fails because the session is unusable.
   static void reportSessionFailure(SessionFailureReport report) => _lastSessionFailureReport = report;
 
+  /// Scopes every cache entry by account id; pass null for the anonymous store.
+  static void setCacheAccountIdProvider(String? Function() provider) => CacheBuilder.accountId = provider;
+
   static bool Function(YoutiPieOperation)? canExecuteOperation;
   static bool Function(YoutiPieOperation)? onOperationFailNoAccount;
   static void Function(String, Object, StackTrace)? onWorkerError;
@@ -181,9 +185,21 @@ abstract final class YoutiPie {
     required Completer<void> syncItemsCompleter,
     required Completer<void> accountCompleter,
   }) {
-    // Namida waits for both signals even when the backend has no work to do.
+    CacheDirectory.path = dataDirectory;
+    CacheBuilder.accountId = () => activeAccountDetails.value?.id;
+    // Namida waits for both signals even when there is no cached work to load.
     if (!syncItemsCompleter.isCompleted) syncItemsCompleter.complete();
-    if (!accountCompleter.isCompleted) accountCompleter.complete();
+    unawaited(
+      cookies
+          .restore()
+          .catchError((Object _) {})
+          .whenComplete(() {
+            if (!accountCompleter.isCompleted) accountCompleter.complete();
+          }),
+    );
+    if (checkJSPlayer) {
+      unawaited(cipher.prepareJSPlayer(cacheDirectoryPath: '$dataDirectory/jsplayer'));
+    }
   }
 
   /// Reads the account persisted by [cookies] from disk, for callers running in

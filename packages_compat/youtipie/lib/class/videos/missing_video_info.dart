@@ -33,4 +33,16 @@ class MissingVideoInfo {
     sources: (map['sources'] as List<Object?>?)?.cast<String>().map(Uri.parse).toList() ?? const [],
     subsource: map['subsource'] as String?,
   );
+
+  Map<String, Object?> toMap() => {
+    'videoId': videoId,
+    'title': title,
+    'channelName': channelName,
+    'channelId': channelId,
+    'date': date.toMap(),
+    'durSeconds': durSeconds,
+    'description': description,
+    'sources': sources.map((uri) => uri.toString()).toList(),
+    'subsource': subsource,
+  };
 }

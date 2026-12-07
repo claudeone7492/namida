@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:nampack/reactive/reactive.dart';
 
+import 'cache_dir.dart';
 import 'cipher_state.dart';
 import 'innertube_meta.dart';
 import 'innertube_player.dart';
@@ -58,6 +59,7 @@ import '../class/streams/hls_variant.dart';
 import '../class/streams/video_streams_result.dart';
 import '../class/thumbnail.dart';
 import '../class/videos/missing_video_info.dart';
+import '../class/videos/video_playability.dart';
 import '../class/videos/heatmap.dart';
 import '../class/videos/video_info.dart';
 import '../class/videos/video_result.dart';
@@ -79,34 +81,77 @@ final Map<String, String> _feedbackTokens = {};
 class CacheBuilder {
   const CacheBuilder();
 
-  CacheDetails<YoutiPiePlaylistResult> forPlaylistVideos({required String playlistId}) => const CacheDetails();
-  CacheDetails<YoutiPieUserPlaylistsResult> forUserPlaylists() => const CacheDetails();
-  CacheDetails<YoutiPieFeedResult> forFeedItems() => const CacheDetails();
-  CacheDetails<YoutiPieNotificationCommentResult> forNotificationComments({required String videoId, required String linkedCommentId}) => const CacheDetails();
-  CacheDetails<YoutiPieNotificationResult> forNotificationItems() => const CacheDetails();
-  CacheDetails<YoutiPieUserChannelsResult> forUserChannels() => const CacheDetails();
-  CacheDetails<YoutiPieHistoryResult> forHistoryVideos() => const CacheDetails();
-  CacheDetails<YoutiPieUserChannelsAllVideosResult> forUserChannelsAllVideos() => const CacheDetails();
-  CacheDetails<YoutiPieChannelTabResult> forChannelTab({required String channelId, required ChannelTab tab}) => const CacheDetails();
-  CacheDetails<YoutiPieHashtagResult> forHashtag({required String params}) => const CacheDetails();
-  CacheDetails<YoutiPieMusicBrowseResult> forMusicBrowse({required YoutiPieMusicBrowseEndpoint endpoint}) => const CacheDetails();
-  CacheDetails<YoutiPieCommentReplyResult> forCommentReplies({required String commentId}) => const CacheDetails();
-  CacheDetails<YoutiPieChannelPageResult> forChannel({required String channelId}) => const CacheDetails();
-  CacheDetails<ChannelPageAbout> forChannelAbout({required String channelId}) => const CacheDetails();
-  CacheDetails<MissingVideoInfo> forMissingInfo({required String videoId}) => const CacheDetails();
-  CacheDetails<StreamInfoItem> forStreamInfoItem({required String videoId}) => const CacheDetails();
-  CacheDetails<YoutiPieVideoPageResult> forVideoPage({required String videoId}) => const CacheDetails();
-  CacheDetails<VideoStreamsResult> forVideoStreams({required String videoId}) => const CacheDetails();
-  CacheDetails<({int? dislikes})> forReturnYoutubeDislike({required String videoId}) => const CacheDetails();
-  CacheDetails<YoutiPieMixPlaylistResult> forMixPlaylistVideos({required String mixId, required bool userPersonalized}) => const CacheDetails();
-  CacheDetails<YoutiPieRelatedVideosResult> forRelatedVideos({required String videoId, required bool userPersonalized}) => const CacheDetails();
-  CacheDetails<YoutiPieCommentResult> forComments({required String videoId}) => const CacheDetails();
+  /// Account id every entry is scoped by. Set by [YoutiPie] so signed-in and
+  /// anonymous results never mix.
+  static String? Function() accountId = () => null;
+
+  CacheDetails<T> _entry<T>(YoutiPieSection section, String key, {T Function(Map<String, dynamic>)? fromMap, Map<String, Object?> Function(T)? toMap, Duration maxPeriod = const Duration(days: 30)}) {
+    return CacheDetails<T>(
+      section: section,
+      key: key,
+      accountId: () => accountId(),
+      fromMap: fromMap,
+      toMap: toMap,
+      maxPeriod: maxPeriod,
+    );
+  }
+
+  CacheDetails<YoutiPiePlaylistResult> forPlaylistVideos({required String playlistId}) => _entry(YoutiPieSection.streamInfoItem, 'playlist_$playlistId');
+  CacheDetails<YoutiPieUserPlaylistsResult> forUserPlaylists() => _entry(YoutiPieSection.streamInfoItem, 'user_playlists');
+  CacheDetails<YoutiPieFeedResult> forFeedItems() => _entry(YoutiPieSection.streamInfoItem, 'feed');
+  CacheDetails<YoutiPieNotificationCommentResult> forNotificationComments({required String videoId, required String linkedCommentId}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'notification_comments_${videoId}_$linkedCommentId');
+  CacheDetails<YoutiPieNotificationResult> forNotificationItems() => _entry(YoutiPieSection.streamInfoItem, 'notifications');
+  CacheDetails<YoutiPieUserChannelsResult> forUserChannels() => _entry(YoutiPieSection.streamInfoItem, 'user_channels');
+  CacheDetails<YoutiPieHistoryResult> forHistoryVideos() => _entry(YoutiPieSection.streamInfoItem, 'history');
+  CacheDetails<YoutiPieUserChannelsAllVideosResult> forUserChannelsAllVideos() => _entry(YoutiPieSection.streamInfoItem, 'user_channels_all_videos');
+  CacheDetails<YoutiPieChannelTabResult> forChannelTab({required String channelId, required ChannelTab tab}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'channel_tab_${channelId}_${tab.title}');
+  CacheDetails<YoutiPieHashtagResult> forHashtag({required String params}) => _entry(YoutiPieSection.streamInfoItem, 'hashtag_$params');
+  CacheDetails<YoutiPieMusicBrowseResult> forMusicBrowse({required YoutiPieMusicBrowseEndpoint endpoint}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'music_browse_${endpoint.browseId}');
+  CacheDetails<YoutiPieCommentReplyResult> forCommentReplies({required String commentId}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'comment_replies_$commentId');
+  CacheDetails<YoutiPieChannelPageResult> forChannel({required String channelId}) => _entry(YoutiPieSection.streamInfoItem, 'channel_$channelId');
+  CacheDetails<ChannelPageAbout> forChannelAbout({required String channelId}) => _entry(YoutiPieSection.streamInfoItem, 'channel_about_$channelId');
+  CacheDetails<MissingVideoInfo> forMissingInfo({required String videoId}) => _entry(
+    YoutiPieSection.missingInfo,
+    videoId,
+    fromMap: MissingVideoInfo.fromMap,
+    toMap: (value) => value.toMap(),
+  );
+  CacheDetails<StreamInfoItem> forStreamInfoItem({required String videoId}) => _entry(
+    YoutiPieSection.streamInfoItem,
+    videoId,
+    fromMap: StreamInfoItem.fromMap,
+    toMap: (value) => value.toMap(),
+  );
+  CacheDetails<YoutiPieVideoPageResult> forVideoPage({required String videoId}) => _entry(YoutiPieSection.streamInfoItem, 'video_page_$videoId');
+  CacheDetails<VideoStreamsResult> forVideoStreams({required String videoId}) => _entry(
+    YoutiPieSection.videoStreams,
+    videoId,
+    fromMap: VideoStreamsResult.fromMap,
+    toMap: (value) => value.toMap(),
+    maxPeriod: const Duration(days: 7),
+  );
+  CacheDetails<({int? dislikes})> forReturnYoutubeDislike({required String videoId}) => _entry(
+    YoutiPieSection.missingInfo,
+    'dislikes_$videoId',
+    fromMap: (map) => (dislikes: map['dislikes'] as int?),
+    toMap: (value) => {'dislikes': value.dislikes},
+  );
+  CacheDetails<YoutiPieMixPlaylistResult> forMixPlaylistVideos({required String mixId, required bool userPersonalized}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'mix_$mixId');
+  CacheDetails<YoutiPieRelatedVideosResult> forRelatedVideos({required String videoId, required bool userPersonalized}) =>
+      _entry(YoutiPieSection.streamInfoItem, 'related_$videoId');
+  CacheDetails<YoutiPieCommentResult> forComments({required String videoId}) => _entry(YoutiPieSection.streamInfoItem, 'comments_$videoId');
 }
 
 class CacheManager {
   const CacheManager();
 
-  static String? directory;
+  static String? get directory => CacheDirectory.path;
+  static set directory(String? path) => CacheDirectory.path = path;
 
   void init(String directory) => CacheManager.directory = directory;
 
@@ -255,7 +300,13 @@ class VideoService {
   }
 
   Future<VideoStreamsResult?> fetchVideoStreams({required String id, required InnertubeClients client, ExecuteDetails? details}) async {
-    return YoutubeBackend.fetchStreams(id, client);
+    final result = await YoutubeBackend.fetchStreams(id, client);
+    if (result != null && result.playability.status == VideoPlayabiltyStatus.ok) {
+      unawaited(const CacheBuilder().forVideoStreams(videoId: id).write(result));
+      final info = result.info;
+      if (info != null) unawaited(const CacheBuilder().forStreamInfoItem(videoId: id).write(info.toStreamInfoItem()));
+    }
+    return result;
   }
 
   Future<HlsMasterPlaylist?> fetchHlsMasterPlaylist(String masterUrl) async {

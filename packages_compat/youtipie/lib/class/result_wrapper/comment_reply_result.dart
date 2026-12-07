@@ -6,5 +6,15 @@ class YoutiPieCommentReplyResult extends YoutiPieListWrapper<CommentInfoItemBase
 
   final String commentId;
 
-  void transferLocalItemsTo(YoutiPieCommentReplyResult result) {}
+  /// Appends replies the target does not already hold.
+  void transferLocalItemsTo(YoutiPieCommentReplyResult result) {
+    final existing = result.items.map((item) => item.commentId).toSet();
+    try {
+      for (final item in items) {
+        if (existing.add(item.commentId)) result.items.add(item);
+      }
+    } catch (_) {
+      // target holds an unmodifiable list
+    }
+  }
 }

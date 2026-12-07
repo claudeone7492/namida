@@ -1,4 +1,6 @@
 import '../map_serializable.dart';
+import '../stream_info_item/stream_info_item.dart';
+import '../youtipie_feed/channel_info_item.dart';
 import '../publish_time.dart';
 import '../thumbnail.dart';
 
@@ -31,6 +33,28 @@ class VideoStreamInfo extends MapSerializable {
   final PublishTime publishDate, uploadDate;
 
   String? get availableDescription => description;
+
+  /// A search-result shaped view of this video, used to seed the stream-info
+  /// cache so local search can find videos the user already played.
+  StreamInfoItem toStreamInfoItem() => StreamInfoItem(
+    id: id,
+    title: title,
+    shortDescription: availableDescription,
+    channel: ChannelInfoItem(id: channelId ?? '', handler: '', title: channelName ?? '', thumbnails: const []),
+    thumbnailGifUrl: null,
+    publishedFromText: '',
+    publishedAt: publishedAt,
+    indexInPlaylist: null,
+    durSeconds: durSeconds,
+    durText: null,
+    viewsText: viewsCount?.toString() ?? '',
+    viewsCount: viewsCount,
+    percentageWatched: null,
+    liveThumbs: thumbnails,
+    isUploaderVerified: null,
+    badges: null,
+    isActuallyShortContent: null,
+  );
   PublishTime get publishedAt => publishDate.date != null ? publishDate : uploadDate;
 
   static VideoStreamInfo merge(String id, VideoStreamInfo cache, VideoStreamInfo streams) => VideoStreamInfo(

@@ -1,3 +1,4 @@
+import '../../core/enum.dart';
 import '../../core/http.dart';
 import '../map_serializable.dart';
 import '../thumbnail.dart';
@@ -69,9 +70,34 @@ class VideoStreamsResult extends MapSerializable {
     return DateTime.now().millisecondsSinceEpoch ~/ 1000 > expire - 300;
   }
 
+  factory VideoStreamsResult.fromMap(Map<Object?, Object?> map) {
+    final clientName = map['client'] as String?;
+    InnertubeClients? client;
+    if (clientName != null) {
+      for (final candidate in InnertubeClients.values) {
+        if (candidate.name == clientName) {
+          client = candidate;
+          break;
+        }
+      }
+    }
+    List<T> streams<T>(Object? raw, T Function(Map<Object?, Object?>) decode) =>
+        (raw as List?)?.whereType<Map>().map((item) => decode(item.cast<Object?, Object?>())).toList() ?? const [];
+    final info = map['info'];
+    return VideoStreamsResult(
+      videoId: map['videoId'] as String? ?? '',
+      client: client,
+      audioStreams: streams(map['audioStreams'], AudioStream.fromMap),
+      videoStreams: streams(map['videoStreams'], VideoStream.fromMap),
+      mixedStreams: streams(map['mixedStreams'], VideoStream.fromMap),
+      info: info is Map ? VideoStreamInfo.fromMap(info.cast<Object?, Object?>()) : null,
+    );
+  }
+
   @override
   Map<String, Object?> toMap() => {
     'videoId': videoId,
+    'client': client?.name,
     'audioStreams': audioStreams.map((item) => item.toMap()).toList(),
     'videoStreams': videoStreams.map((item) => item.toMap()).toList(),
     'mixedStreams': mixedStreams.map((item) => item.toMap()).toList(),

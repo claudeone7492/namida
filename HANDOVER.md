@@ -76,6 +76,44 @@ Verification (`test/boss_stream_probe_test.dart`, real network):
 - Thumbnail builder: `test/thumbnail_urls_test.dart` passes; all five ytimg
   sizes answer 200 for the catalog ids.
 
+## YouTube tap -> playable item (this pass)
+
+`_VideoCardUtils.onVideoTap` -> `Player.playOrPause` -> `_audioHandler.assignNewQueue`
+-> `beforeQueueAddOrInsert` (clearQueue + onDispose) -> `beforeSkippingToItem`
+-> `_setQueue` (miniplayer can mount) -> `_playQueueIndex` -> `onItemPlayYoutubeID`
+-> `YoutubeInfoController.fetchVideoStreams` -> `YoutubeBackend.fetchStreams`
+-> `InnerTubePlayer.resolve` (sig/n solve, url probe).
+
+Two bugs on that path, both fixed:
+
+- `expandMiniplayer` gave up after one 300 ms delay. The queue only exists after the
+  old player is disposed and the last position is saved, so the expand was dropped.
+  It now polls until the miniplayer mounts (~10 s cap).
+- `beforeSkippingToItem` called `getVideoDuration` over the network for the outgoing
+  item, delaying `_setQueue` by a round trip. It now uses the memory-only duration.
+
+### youtipie stubs implemented
+
+| Area | Behaviour |
+|---|---|
+| `CipherService` | real solver/player-JS state (`isPrepared`, `jsPlayerVersion`, `signatureTimestamp`, `didFailedToExtractJsCode`, `sawCipheredFormats`), `prepareJSPlayer` warms the JS cache |
+| `HlsMasterPlaylist` | variants carry their media playlist `uri`; `buildSingleVariantMaster` emits a real m3u8 instead of throwing |
+| `CacheDetails` / `CacheDetailsBase` | file-backed JSON store at `<YOUTIPIE_CACHE>/youtipie_cache/<section>/<account|anon>/<key>.json`, with age checks, `readStale`, delete, and JSON-path extraction for local search |
+| `CacheBuilder` | every factory carries a real key; `VideoStreamsResult`, `StreamInfoItem`, `MissingVideoInfo` and the dislike record persist. `fetchVideoStreams` writes through, so the next play can skip the network |
+| Session | `initialize` sets the cache root + account provider and restores the session; `resetSession`/`dispose` clear visitor data and caches; `setLogs`, `setProxySettings` (applied via `findProxy`), `setLocale`, `lastSessionFailureReport` are backed by real state |
+| Lists | `fetchAll` pages until exhausted with cancellation; `YoutiPieFetchAllRes` is a real state machine; comment results merge local items |
+
+Verified headlessly: `test/youtipie_cache_test.dart` (round trip, expiry, delete,
+json-path walk, per-account scoping), `test/youtipie_stubs_test.dart`, and the live
+probe which now also asserts the write-through (`PLAYPATH cached=true audios=2`).
+
+### Still open
+
+- **Server-side sort** — `fetchWithNewSort` still returns false. The ported backend
+  sends no sort params to InnerTube, so there is nothing to re-request with.
+- **PO token / SABR** — the providers are wired but untested against a real bot check.
+- **Device test** — unchanged: no emulator here, nothing has played on a phone.
+
 ## Not done
 
 - **Device test** — no Chromecast, no Spotify account, no on-device audio has exercised cast/Canvas/recognition. CASTV2 framing and the BotGuard WebView are the first-contact risks.

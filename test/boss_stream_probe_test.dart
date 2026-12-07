@@ -133,6 +133,18 @@ void main() {
     // ignore: avoid_print
     print('PLAYPATH url status=$status host=${url.host}');
     expect(status, anyOf(200, 206));
+
+    // The backend writes what it resolved, so the next play can skip the network.
+    final cacheDir = Directory.systemTemp.createTempSync('youtipie_write_through');
+    addTearDown(() => cacheDir.deleteSync(recursive: true));
+    YoutiPie.cacheManager.init(cacheDir.path);
+    await YoutiPie.video.fetchVideoStreams(id: id, client: InnertubeClients.tv_samsung, details: ExecuteDetails.kForceRequest).timeout(const Duration(seconds: 60));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final cached = YoutiPie.cacheBuilder.forVideoStreams(videoId: id).readStale();
+    // ignore: avoid_print
+    print('PLAYPATH cached=${cached != null} audios=${cached?.audioStreams.length}');
+    expect(cached, isNotNull, reason: 'fetchVideoStreams did not write to the cache');
+    expect(cached!.audioStreams, isNotEmpty);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

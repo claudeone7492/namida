@@ -21,5 +21,15 @@ class YoutiPieCommentResult extends YoutiPieListWrapper<CommentInfoItem> {
 
   CommentInfoItem? operator [](int index) => index >= 0 && index < items.length ? items[index] : null;
 
-  void transferLocalItemsTo(YoutiPieCommentResult result) {}
+  /// Appends items the target does not already hold, newest first preserved.
+  void transferLocalItemsTo(YoutiPieCommentResult result) {
+    final existing = result.items.map((item) => item.commentId).toSet();
+    try {
+      for (final item in items) {
+        if (existing.add(item.commentId)) result.items.add(item);
+      }
+    } catch (_) {
+      // target holds an unmodifiable list
+    }
+  }
 }
