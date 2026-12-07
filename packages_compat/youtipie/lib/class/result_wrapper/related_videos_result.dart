@@ -9,7 +9,7 @@ class YoutiPieRelatedVideosResult extends YoutiPieListWrapper<YoutubeFeed> with 
     required this.isPersonalized,
     required super.items,
     super.cacheKey,
-    super.continuation,
+    super.continuation, super.paging, super.nextPage,
   });
 
   final String videoId;

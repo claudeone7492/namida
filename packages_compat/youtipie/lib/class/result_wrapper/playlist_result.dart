@@ -6,7 +6,7 @@ import '../youtipie_feed/playlist_basic_info.dart';
 import 'playlist_result_base.dart';
 
 class YoutiPiePlaylistResult extends YoutiPiePlaylistResultBase {
-  const YoutiPiePlaylistResult({required this.info, super.items = const [], super.cacheKey, super.continuation}) : super(basicInfo: info);
+  const YoutiPiePlaylistResult({required this.info, super.items = const [], super.cacheKey, super.continuation, super.paging, super.nextPage}) : super(basicInfo: info);
 
   final HostedPlaylistInfo info;
   String get playlistId => info.id;

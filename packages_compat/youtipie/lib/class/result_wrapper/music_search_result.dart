@@ -4,7 +4,7 @@ import '../youtipie_feed/yt_feed_base.dart';
 import 'list_wrapper_base.dart';
 
 class YoutiPieMusicSearchResult extends YoutiPieListWrapper<YoutubeFeed> {
-  const YoutiPieMusicSearchResult({required this.query, super.items = const [], super.cacheKey, super.continuation, this.chips = const [], this.topResult});
+  const YoutiPieMusicSearchResult({required this.query, super.items = const [], super.cacheKey, super.continuation, super.paging, super.nextPage, this.chips = const [], this.topResult});
 
   final String query;
   final List<YoutiPieMusicSearchChip> chips;

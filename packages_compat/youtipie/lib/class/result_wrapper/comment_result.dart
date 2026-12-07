@@ -6,7 +6,7 @@ class YoutiPieCommentResult extends YoutiPieListWrapper<CommentInfoItem> {
   const YoutiPieCommentResult({
     super.items = const [],
     super.cacheKey,
-    super.continuation,
+    super.continuation, super.paging, super.nextPage,
     this.videoId,
     this.commentsCount,
     this.pausedMessage,

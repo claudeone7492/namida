@@ -5,7 +5,7 @@ class YoutiPieNotificationCommentResult extends YoutiPieCommentResult {
   const YoutiPieNotificationCommentResult({
     super.items,
     super.cacheKey,
-    super.continuation,
+    super.continuation, super.paging, super.nextPage,
     this.linkedMainCommentId,
     this.linkedReply,
   });

@@ -27,6 +27,7 @@ import 'package:namida/class/route.dart';
 import 'package:namida/class/track.dart';
 import 'package:namida/controller/backup_controller.dart';
 import 'package:namida/controller/bookmarks_controller.dart';
+import 'package:namida/controller/boss_catalog_controller.dart';
 import 'package:namida/controller/boss_notifications_controller.dart';
 import 'package:namida/controller/chapters_controller.dart';
 import 'package:namida/controller/connectivity.dart';
@@ -105,6 +106,10 @@ import 'package:namida/youtube/controller/youtube_history_controller.dart';
 import 'package:namida/youtube/controller/youtube_info_controller.dart';
 import 'package:namida/youtube/controller/youtube_playlist_controller.dart';
 import 'package:namida/youtube/controller/youtube_subscriptions_controller.dart';
+import 'package:namida/youtube/functions/yt_js_challenge.dart';
+import 'package:namida/youtube/functions/yt_login_webview.dart';
+import 'package:namida/youtube/functions/yt_po_token.dart';
+import 'package:youtipie/youtipie.dart' show enableSabr;
 import 'package:namida/youtube/controller/yt_miniplayer_ui_controller.dart';
 import 'package:namida/youtube/pages/yt_playlist_subpage.dart';
 
@@ -113,6 +118,11 @@ void main(List<String> args) {
     () async {
       final widgetsBinding = isDesktop ? _NamidaDesktopWidgetsBinding() : _NamidaWidgetsBinding();
       FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+      // -- signature/n deciphering runs in a headless WebView
+      installYoutubeJsChallengeSolver();
+      installYoutubePoTokenProvider();
+      installYoutubeLoginRunner();
+      enableSabr();
 
       final singleInstance = AppSingleInstanceBase.instance;
       if (singleInstance != null) {
@@ -241,9 +251,7 @@ Future<bool> _mainAppInitialization() async {
     kStoragePaths.addAll(paths);
     final storageRoot = isWindowsPortable ? AppDirs.ROOT_DIR : paths[0];
     final legacyStorage = Directory(FileParts.joinPath(storageRoot, Branding.legacyStorageFolderName));
-    AppDirs.INTERNAL_STORAGE = legacyStorage.existsSync()
-        ? legacyStorage.path
-        : FileParts.joinPath(storageRoot, Branding.storageFolderName);
+    AppDirs.INTERNAL_STORAGE = legacyStorage.existsSync() ? legacyStorage.path : FileParts.joinPath(storageRoot, Branding.storageFolderName);
 
     _initErrorInterpreters();
     _cleanOldLogsSync.thready((dirPath: AppDirs.LOGS_DIRECTORY, currentSuffix: AppPaths.getLogsSuffix()));
@@ -397,6 +405,7 @@ Future<void> _secondaryAppInitialization(bool shouldShowOnBoarding) async {
       if (!NamidaFeaturesVisibility.hidingVolumeHudIsAppWide) FlutterVolumeController.updateShowSystemUI(false),
     ].executeAllAndSilentReportErrors();
 
+    if (!shouldShowOnBoarding) BossCatalogController.registerTracks();
     if (!shouldShowOnBoarding) unawaited(BossNotificationsService.inst.initialize());
 
     QueueController.inst.prepareAllQueuesFile().catchError(logger.report);

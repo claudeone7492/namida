@@ -79,10 +79,37 @@ class VideoStreamsResult extends MapSerializable {
   };
 }
 
+/// Why a stream resolution failed, in a form that can be logged or shown.
+enum StreamFailureKind { none, noStreams, ciphered, botCheck, loginRequired, ageRestricted, geoBlocked, unavailable, network, http, unknown }
+
+/// One client's answer during a failed resolution.
+class StreamAttempt {
+  const StreamAttempt(this.client, this.kind, {this.detail});
+
+  final String client;
+  final StreamFailureKind kind;
+  final String? detail;
+
+  @override
+  String toString() => detail == null ? '$client(${kind.name})' : '$client(${kind.name}: $detail)';
+}
+
 class StreamFailureReport {
-  const StreamFailureReport([this.message = 'No playable YouTube streams were returned.']);
+  const StreamFailureReport({
+    this.message = 'No playable YouTube streams were returned.',
+    this.kind = StreamFailureKind.unknown,
+    this.attempts = const [],
+  });
 
   final String message;
+  final StreamFailureKind kind;
+  final List<StreamAttempt> attempts;
 
-  String toText() => message;
+  StreamFailureReport withAttempts(List<StreamAttempt> value) =>
+      StreamFailureReport(message: message, kind: kind, attempts: value);
+
+  String toText() {
+    if (attempts.isEmpty) return message;
+    return '$message\nTried ${attempts.length} client(s): ${attempts.join(' -> ')}';
+  }
 }

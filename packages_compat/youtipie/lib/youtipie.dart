@@ -72,6 +72,7 @@ export 'class/streams/video_stream.dart';
 export 'class/streams/video_stream_info.dart';
 export 'class/streams/video_streams_result.dart';
 export 'class/thumbnail.dart';
+export 'class/videos/heatmap.dart';
 export 'class/videos/missing_video_info.dart';
 export 'class/videos/video_heat_map.dart';
 export 'class/videos/video_info.dart';
@@ -93,6 +94,14 @@ export 'core/playlist_id_utils.dart';
 export 'core/url_utils.dart';
 export 'managers/account_manager.dart';
 export 'src/services.dart' show YoutiPiePlaylistEditCallbacks;
+export 'package:youtube_explode_dart/youtube_explode_dart.dart'
+    show BaseEJSSolver, BaseJSChallengeSolver, EJSBuilder, JSChallengeType;
+export 'src/client_health.dart';
+export 'src/innertube_client.dart';
+export 'src/innertube_client.dart' show InnerTubeClient, InnerTubeHttp, PlayabilityFailure, PoTokenProvider;
+export 'src/innertube_player.dart' show InnerTubePlayer, InnerTubeStreams;
+export 'src/player_js.dart';
+export 'src/youtube_backend.dart' show YoutubeBackend, configureJsChallengeSolver, enableSabr;
 
 abstract final class YoutiPie {
   static const playlist = PlaylistService();

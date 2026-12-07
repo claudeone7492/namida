@@ -59,6 +59,7 @@ import 'package:namida/controller/vibrator_controller.dart';
 import 'package:namida/controller/video_controller.dart';
 import 'package:namida/controller/wakelock_controller.dart';
 import 'package:namida/controller/waveform_controller.dart';
+import 'package:namida/core/boss_audiomack.dart';
 import 'package:namida/core/branding.dart';
 import 'package:namida/core/constants.dart';
 import 'package:namida/core/enums.dart';
@@ -698,8 +699,8 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
   // ================================== QueueManager Overriden ====================================
 
   @override
-  Object identifyBy(Q element) {
-    return element.execute(
+  Object identifyBy(Q item) {
+    return item.execute(
           selectable: (finalItem) => finalItem.track.path,
           youtubeID: (finalItem) => finalItem.id,
         ) ??
@@ -1136,9 +1137,9 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
   }
 
   @override
-  void onPlaybackError(Object e, StackTrace st) {
+  void onPlaybackError(Object error, StackTrace stackTrace) {
     // -- no skipping, every item would fail the same
-    if (e is AudioOutputUnavailableException) {
+    if (error is AudioOutputUnavailableException) {
       snackyy(
         title: lang.error,
         message: lang.outputDeviceUnavailable,
@@ -1149,8 +1150,8 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
     }
     final item = currentItem.value;
     item?.execute(
-      selectable: (finalItem) => _onTrackPlayError(finalItem.track, e, st, skipToNext),
-      youtubeID: (finalItem) => _onYoutubePlayError(finalItem, e, st),
+      selectable: (finalItem) => _onTrackPlayError(finalItem.track, error, stackTrace, skipToNext),
+      youtubeID: (finalItem) => _onYoutubePlayError(finalItem, error, stackTrace),
     );
   }
 
@@ -2197,7 +2198,10 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
           final refresh = _currentItemDuration.value == null && refreshNoti;
           _currentItemDuration.value = duration;
           if (refresh) {
-            refreshNotification(pi, (index, ql, isFavourite) => item.toMediaItem(item.id, _ytNotificationVideoInfo, _ytNotificationVideoThumbnail, index, ql, duration, isFavourite));
+            refreshNotification(
+              pi,
+              (index, ql, isFavourite) => item.toMediaItem(item.id, _ytNotificationVideoInfo, _ytNotificationVideoThumbnail, index, ql, duration, isFavourite),
+            );
           }
         }
         return false;
@@ -2882,6 +2886,7 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
 
   // ------------------------------------------------------------
 
+  @override
   Future<void> togglePlayPause() {
     if (playWhenReady.value) {
       return pause();
@@ -3209,8 +3214,15 @@ class NamidaAudioVideoHandler<Q extends Playable> extends BasicAudioHandler<Q> w
         int durMS = finalItem.track.durationMS;
         return finalItem.toMediaItem(currentIndex.value, currentQueue.value.length, durMS > 0 ? durMS.milliseconds : currentItemDuration.value, null);
       },
-      youtubeID: (finalItem) =>
-          finalItem.toMediaItem(finalItem.id, _ytNotificationVideoInfo, _ytNotificationVideoThumbnail, currentIndex.value, currentQueue.value.length, currentItemDuration.value, null),
+      youtubeID: (finalItem) => finalItem.toMediaItem(
+        finalItem.id,
+        _ytNotificationVideoInfo,
+        _ytNotificationVideoThumbnail,
+        currentIndex.value,
+        currentQueue.value.length,
+        currentItemDuration.value,
+        null,
+      ),
     )!;
   }
 
@@ -3565,7 +3577,12 @@ UriSource _buildCacheableAVSource(
   );
 }
 
-Future<UriSource> _buildTrackNetworkAudioSource({required Track tr}) {
+Future<UriSource> _buildTrackNetworkAudioSource({required Track tr}) async {
+  if (BossAudiomack.isBossAudiomackPath(tr.path)) {
+    final uri = await BossAudiomack.resolveStreamUri(tr.path);
+    return uri == null ? AudioVideoSource.file('') : AudioVideoSource.uri(uri);
+  }
+
   bool stillPlaying(String path) {
     final current = Player.inst.currentItem.value;
     return current is Selectable && path == current.track.path;

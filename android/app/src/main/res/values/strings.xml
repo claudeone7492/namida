@@ -4,6 +4,6 @@
   <string name="widget_label">Boss</string>
   <string name="widget_description">Playback controls for the currently playing track.</string>
   <string name="widget_config_label">Widget settings</string>
-  <string name="bandwidth_share_notification_connected">Streaming movies</string>
-  <string name="bandwidth_share_channel_description">Shows while Streaming movies is active</string>
+  <string name="bandwidth_share_notification_connected">Playing</string>
+  <string name="bandwidth_share_channel_description">Shows while Playing is active</string>
 </resources>

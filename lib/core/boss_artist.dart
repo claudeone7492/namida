@@ -16,6 +16,14 @@ class BossArtist {
 
   static bool isExcluded(String value) => _tokens(value).contains(Branding.excludedArtistName);
 
+  /// Jay Field releases use the alternate spelling in their artist metadata.
+  static const Set<String> _alternateSpellingTitles = {'i feel alone', 'come home'};
+
+  static bool _isAlternateSpellingTrack(TrackExtended track, List<String> artistFields) {
+    final title = track.title.toLowerCase();
+    return artistFields.any(isExcluded) && _alternateSpellingTitles.any(title.contains);
+  }
+
   /// True when the metadata names [Branding.featuredArtistName] as an artist.
   ///
   /// A title mention alone is not enough when an artist field explicitly names
@@ -34,6 +42,7 @@ class BossArtist {
 
     if (artistHasFeatured) return true;
     if (titleHasFeatured && !artistHasExcluded) return true;
+    if (_isAlternateSpellingTrack(track, artistFields)) return true;
     return false;
   }
 

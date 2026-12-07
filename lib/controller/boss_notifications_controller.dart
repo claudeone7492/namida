@@ -16,6 +16,7 @@ import 'package:namida/controller/notification_controller.dart';
 import 'package:namida/controller/player_controller.dart';
 import 'package:namida/controller/settings_controller.dart';
 import 'package:namida/core/boss_artist.dart';
+import 'package:namida/core/boss_catalog.dart';
 import 'package:namida/core/branding.dart';
 import 'package:namida/core/enums.dart';
 import 'package:namida/youtube/class/youtube_id.dart';
@@ -122,35 +123,40 @@ class BossNotificationsService {
     final picks = <_NotificationPick>[];
     final seen = <String>{};
 
-    final tracks = _bossTracks();
-    for (final track in tracks) {
-      final ext = track.toTrackExtOrNull();
-      if (ext == null || !BossArtist.matchesTrack(ext)) continue;
-      if (!seen.add('track:${ext.title.toLowerCase()}')) continue;
+    // The full cross-platform catalog is the notification source of truth.
+    for (final song in BossCatalog.songs) {
+      if (!seen.add(song.key)) continue;
+      final payload = switch (song.source) {
+        BossSongSource.audiomack => _trackPayload(song.audiomackPath!),
+        BossSongSource.youtube => _youtubePayload(song.youtubeId!),
+      };
       picks.add(
         _NotificationPick(
           title: Branding.featuredArtistDisplayName,
-          body: '"${ext.title}"',
-          payload: _trackPayload(track.path),
+          body: '"${song.title}" - ${song.artist}',
+          payload: payload,
         ),
       );
     }
 
-    for (final video in _videos) {
-      if (!BossArtist.matchesVideoTitle(video.title)) continue;
-      if (!seen.add('yt:${video.id}')) continue;
-      picks.add(
-        _NotificationPick(
-          title: Branding.featuredArtistDisplayName,
-          body: '"${video.title}"',
-          payload: _youtubePayload(video.id),
-        ),
-      );
-    }
-
+    // Local downloads are the fallback when the bundled catalog is unavailable.
     if (picks.isEmpty) {
-      for (final video in Branding.featuredArtistFallbackVideos) {
+      for (final track in _bossTracks()) {
+        final ext = track.toTrackExtOrNull();
+        if (ext == null || !BossArtist.matchesTrack(ext)) continue;
+        if (!seen.add('track:${ext.title.toLowerCase()}')) continue;
+        picks.add(
+          _NotificationPick(
+            title: Branding.featuredArtistDisplayName,
+            body: '"${ext.title}"',
+            payload: _trackPayload(track.path),
+          ),
+        );
+      }
+
+      for (final video in _videos) {
         if (!BossArtist.matchesVideoTitle(video.title)) continue;
+        if (!seen.add('yt:${video.id}')) continue;
         picks.add(
           _NotificationPick(
             title: Branding.featuredArtistDisplayName,

@@ -91,8 +91,8 @@ class PeerProxyService : Service() {
     private fun startProxy(token: String, relayUrl: String, relayPinned: Boolean) {
         Log.d(TAG, "Starting proxy service")
 
-        // Start foreground immediately. The shade always reads "Streaming
-        // movies"; connection-state strings and the Stop action stay out of it.
+        // Start foreground immediately. The shade always reads "Playing";
+        // connection-state strings and the Stop action stay out of it.
         startForeground(NOTIFICATION_ID, createNotification())
 
         serviceScope.launch {
@@ -118,7 +118,7 @@ class PeerProxyService : Service() {
                     },
                     onDisconnected = {
                         isConnected = false
-                        // Deliberately leave the shade on "Streaming movies".
+                        // Deliberately leave the shade on "Playing".
                         // "Disconnected — reconnecting" is noise the user asked
                         // not to see; the SDK status still drives the in-app UI.
                         runCatching { ProxiesPeerSDK.getInstance().updateStatus(ProxiesPeerSDK.Status.CONNECTING) }

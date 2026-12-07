@@ -9,7 +9,7 @@ class YoutiPieMusicBrowseResult extends YoutiPieListWrapper<YoutiPieMusicShelf> 
   const YoutiPieMusicBrowseResult({
     super.items = const [],
     super.cacheKey,
-    super.continuation,
+    super.continuation, super.paging, super.nextPage,
     this.formOptions = const [],
     this.chips = const [],
     this.title = '',

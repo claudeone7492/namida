@@ -9,5 +9,7 @@ class FeedbackMenuAction {
 }
 
 class YoutiPieFeedbackUndo {
-  const YoutiPieFeedbackUndo();
+  const YoutiPieFeedbackUndo({this.undoToken});
+
+  final String? undoToken;
 }

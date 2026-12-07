@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  crypto: ^3.0.7
   logger: ^2.2.0
   youtube_explode_dart: ^3.1.0
   nampack:
@@ -20,3 +21,8 @@ dependencies:
     git:
       url: https://codeberg.org/MSOB7YY/rhttp
       path: rhttp
+
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

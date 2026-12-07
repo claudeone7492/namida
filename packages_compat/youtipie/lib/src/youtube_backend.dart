@@ -1,3 +1,4 @@
+import 'package:youtube_explode_dart/src/reverse_engineering/challenges/js_challenge.dart' as yte_challenge;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yte;
 
 import '../class/channels/channel_info.dart';
@@ -29,8 +30,31 @@ import '../class/youtipie_feed/channel_info_item.dart';
 import '../class/youtipie_feed/playlist_info_item.dart';
 import '../class/youtipie_feed/yt_feed_base.dart';
 import '../core/http.dart';
+import 'core/innertube_api.dart';
+import 'core/renderers.dart';
+import 'innertube_client.dart';
+import 'innertube_meta.dart';
+import 'innertube_player.dart';
+import 'sabr/sabr_server.dart';
 
-final yte.YoutubeExplode _yt = yte.YoutubeExplode();
+yte.YoutubeExplode? _ytWithSolver;
+final yte.YoutubeExplode _ytDefault = yte.YoutubeExplode();
+
+/// The instance every resolve goes through; swapped once a JS solver is set.
+yte.YoutubeExplode get _yt => _ytWithSolver ?? _ytDefault;
+
+/// Installs a JS challenge solver (signature + n deciphering). Flutter apps
+/// back this with a headless WebView; without it ciphered formats stay
+/// unplayable and throttled URLs keep their `n` parameter.
+/// Routes SABR-only player responses through a loopback HTTP server.
+void enableSabr() {
+  InnerTubePlayer.sabrUrlProvider = SabrAudioServer.urlFor;
+}
+
+void configureJsChallengeSolver(yte_challenge.BaseJSChallengeSolver? solver) {
+  _ytWithSolver = solver == null ? null : yte.YoutubeExplode(jsSolver: solver);
+  InnerTubePlayer.configureSolver(solver);
+}
 
 String? _compactCount(int? value) {
   if (value == null) return null;
@@ -76,6 +100,54 @@ VideoStreamInfo _videoStreamInfo(yte.Video video) => VideoStreamInfo(
   isLiveContent: video.isLive,
   publishDate: video.publishDate == null ? const PublishTime.unknown() : PublishTime(video.publishDate, isApproximate: true),
   uploadDate: video.uploadDate == null ? const PublishTime.unknown() : PublishTime(video.uploadDate, isApproximate: true),
+);
+
+List<YoutiPieThumbnail> _metaThumbs(VideoMeta meta) => [
+  for (final thumb in meta.thumbnails) YoutiPieThumbnail(url: thumb.url, width: thumb.width, height: thumb.height),
+];
+
+YoutiPieVideoInfo _videoInfoFromVideo(yte.Video video) => YoutiPieVideoInfo(
+  id: video.id.value,
+  title: video.title,
+  channelId: video.channelId.value,
+  channelName: video.author,
+  publishedAt: video.publishDate == null ? const PublishTime.unknown() : PublishTime(video.publishDate, isApproximate: true),
+  durSeconds: video.duration?.inSeconds,
+  description: YoutipieDescription(rawText: video.description),
+  engagement: VideoEngagement(likesCount: video.engagement.likeCount),
+  viewsCount: video.engagement.viewCount,
+  viewsText: _compactCount(video.engagement.viewCount),
+  viewCountTextShort: _compactCount(video.engagement.viewCount),
+  viewCountTextLong: video.engagement.viewCount.toString(),
+);
+
+VideoStreamInfo _streamInfoFromMeta(VideoMeta meta) => VideoStreamInfo(
+  id: meta.id,
+  title: meta.title,
+  durSeconds: meta.durationSeconds,
+  channelName: meta.channelName,
+  channelId: meta.channelId,
+  description: meta.description,
+  thumbnails: _metaThumbs(meta),
+  viewsCount: meta.viewCount,
+  isLiveNow: meta.isLive,
+  isLiveContent: meta.isLive,
+  publishDate: meta.publishDate == null ? const PublishTime.unknown() : PublishTime(meta.publishDate, isApproximate: true),
+  uploadDate: meta.uploadDate == null ? const PublishTime.unknown() : PublishTime(meta.uploadDate, isApproximate: true),
+);
+
+YoutiPieVideoInfo _videoInfoFromMeta(VideoMeta meta) => YoutiPieVideoInfo(
+  id: meta.id,
+  title: meta.title,
+  channelId: meta.channelId,
+  channelName: meta.channelName,
+  publishedAt: meta.publishDate == null ? const PublishTime.unknown() : PublishTime(meta.publishDate, isApproximate: true),
+  durSeconds: meta.durationSeconds,
+  description: meta.description == null ? null : YoutipieDescription(rawText: meta.description!),
+  viewsCount: meta.viewCount,
+  viewsText: _compactCount(meta.viewCount),
+  viewCountTextShort: _compactCount(meta.viewCount),
+  viewCountTextLong: meta.viewCount?.toString(),
 );
 
 StreamInfoItem _streamInfoItem(yte.Video video) => StreamInfoItem(
@@ -155,15 +227,51 @@ VideoStream _videoStream(yte.VideoStreamInfo stream, Duration? duration) {
 class YoutubeBackend {
   const YoutubeBackend._();
 
-  static Future<VideoStreamsResult> fetchStreams(String videoId, InnertubeClients client) async {
+  /// The settings enum exposes a single TV profile; map it onto the catalog.
+  static InnerTubeClient? _preferredClient(InnertubeClients client) => switch (client) {
+    InnertubeClients.tv_samsung => innerTubeClients.firstWhere((entry) => entry.name == 'TVHTML5_SIMPLY_EMBEDDED_PLAYER'),
+  };
+
+  static Future<VideoStreamsResult> fetchStreams(
+    String videoId,
+    InnertubeClients client, {
+    bool isMusic = false,
+    bool isLive = false,
+    bool isEmbedded = false,
+  }) async {
     yte.Video? video;
     try {
       video = await _yt.videos.get(videoId);
     } catch (_) {}
+    // The watch page is the first casualty of YouTube's bot checks; metadata
+    // still has to reach the player, so recover it through InnerTube/oEmbed.
+    final meta = video == null ? await InnerTubeMeta.fetch(videoId) : null;
+    final info = video != null ? _videoStreamInfo(video) : (meta != null ? _streamInfoFromMeta(meta) : null);
+
+    // Primary path: the InnerTube player endpoint. It never touches the watch
+    // page and rotates through client identities until one returns streams.
+    final resolved = await InnerTubePlayer.resolve(
+      videoId,
+      preferred: _preferredClient(client),
+      contentKind: ClientSelection.infer(isMusic: isMusic, isLive: isLive, isEmbedded: isEmbedded),
+    );
+    if (resolved.hasStreams) {
+      return VideoStreamsResult(
+        videoId: videoId,
+        client: client,
+        audioStreams: resolved.audio,
+        videoStreams: resolved.video,
+        mixedStreams: resolved.mixed,
+        info: info,
+        hlsManifestUrl: resolved.hlsManifestUrl,
+        dashManifestUrl: resolved.dashManifestUrl,
+        playability: const VideoPlayabilty(status: VideoPlayabiltyStatus.ok),
+      );
+    }
 
     try {
       final manifest = await _yt.videos.streams.getManifest(videoId, requireWatchPage: false);
-      final duration = video?.duration;
+      final duration = video?.duration ?? (meta?.durationSeconds == null ? null : Duration(seconds: meta!.durationSeconds!));
       // HLS variants survive YouTube's bot checks when the direct URLs return 403.
       final hlsAudio = manifest.hls.whereType<yte.HlsAudioStreamInfo>().toList();
       final hlsVideo = manifest.hls.whereType<yte.HlsVideoStreamInfo>().toList();
@@ -192,53 +300,87 @@ class YoutubeBackend {
         audioStreams: audio,
         videoStreams: videoOnly,
         mixedStreams: mixed,
-        info: video == null ? null : _videoStreamInfo(video),
+        info: info,
         playability: VideoPlayabilty(
           status: hasStreams ? VideoPlayabiltyStatus.ok : VideoPlayabiltyStatus.unavailable,
           reason: hasStreams ? null : 'No playable streams',
         ),
-        failureReport: hasStreams ? null : const StreamFailureReport('No playable YouTube streams were returned.'),
+        failureReport: hasStreams
+            ? null
+            : StreamFailureReport(
+                message: 'No playable YouTube streams were returned.',
+                kind: StreamFailureKind.noStreams,
+                attempts: InnerTubePlayer.lastAttempts,
+              ),
       );
     } catch (error) {
+      final reason = resolved.playability.reason ?? '$error';
       return VideoStreamsResult(
         videoId: videoId,
         client: client,
-        info: video == null ? null : _videoStreamInfo(video),
-        playability: VideoPlayabilty(status: VideoPlayabiltyStatus.unavailable, reason: '$error'),
-        failureReport: StreamFailureReport('Could not resolve YouTube streams: $error'),
+        info: info,
+        playability: VideoPlayabilty(status: VideoPlayabiltyStatus.unavailable, reason: reason),
+        failureReport: StreamFailureReport(
+          message: 'Could not resolve YouTube streams: $reason',
+          kind: StreamFailureKind.unknown,
+          attempts: InnerTubePlayer.lastAttempts,
+        ),
       );
     }
   }
 
   static Future<YoutiPieVideoPageResult> fetchVideoPage(String videoId) async {
-    final video = await _yt.videos.get(videoId);
+    yte.Video? video;
+    try {
+      video = await _yt.videos.get(videoId);
+    } catch (_) {}
+    if (video != null) {
+      return YoutiPieVideoPageResult(
+        videoId: videoId,
+        videoInfo: _videoInfoFromVideo(video),
+        channelInfo: YoutiPieChannelInfo(
+          id: video.channelId.value,
+          title: video.author,
+          thumbnails: const [],
+        ),
+      );
+    }
+
+    final meta = await InnerTubeMeta.fetch(videoId);
+    if (meta == null) {
+      // Nothing usable: an empty page keeps callers alive instead of throwing
+      // and aborting playback before the streams are even requested.
+      return YoutiPieVideoPageResult(videoId: videoId);
+    }
     return YoutiPieVideoPageResult(
       videoId: videoId,
-      videoInfo: YoutiPieVideoInfo(
-        id: video.id.value,
-        title: video.title,
-        channelId: video.channelId.value,
-        channelName: video.author,
-        publishedAt: video.publishDate == null ? const PublishTime.unknown() : PublishTime(video.publishDate, isApproximate: true),
-        durSeconds: video.duration?.inSeconds,
-        description: YoutipieDescription(rawText: video.description),
-        engagement: VideoEngagement(likesCount: video.engagement.likeCount),
-        viewsCount: video.engagement.viewCount,
-        viewsText: _compactCount(video.engagement.viewCount),
-        viewCountTextShort: _compactCount(video.engagement.viewCount),
-        viewCountTextLong: video.engagement.viewCount.toString(),
-      ),
-      channelInfo: YoutiPieChannelInfo(
-        id: video.channelId.value,
-        title: video.author,
-        thumbnails: const [],
-      ),
+      videoInfo: _videoInfoFromMeta(meta),
+      channelInfo: meta.channelId == null && meta.channelName == null
+          ? null
+          : YoutiPieChannelInfo(id: meta.channelId ?? '', title: meta.channelName ?? '', thumbnails: const []),
     );
   }
 
   static Future<YoutiPieRelatedVideosResult> fetchRelatedVideos(String videoId, bool userPersonalized) async {
-    final video = await _yt.videos.get(videoId);
-    final results = await _yt.search.search(video.title);
+    // `next` carries YouTube's own recommendation set; searching the title is
+    // only a fallback for when the watch response is degraded.
+    final response = await InnerTubeApi.next(videoId: videoId, auth: InnerTubeSession.isSignedIn);
+    if (response != null) {
+      final items = Renderers.feedItems(response).whereType<StreamInfoItem>().where((item) => item.id != videoId).toList();
+      if (items.isNotEmpty) {
+        return YoutiPieRelatedVideosResult(videoId: videoId, isPersonalized: userPersonalized, items: items);
+      }
+    }
+    String? title;
+    try {
+      title = (await _yt.videos.get(videoId)).title;
+    } catch (_) {
+      title = (await InnerTubeMeta.fetch(videoId))?.title;
+    }
+    if (title == null || title.isEmpty) {
+      return YoutiPieRelatedVideosResult(videoId: videoId, isPersonalized: userPersonalized, items: const []);
+    }
+    final results = await _yt.search.search(title);
     final items = results.where((item) => item.id.value != videoId).map(_streamInfoItem).toList();
     return YoutiPieRelatedVideosResult(
       videoId: videoId,
@@ -355,3 +497,4 @@ class YoutubeBackend {
     );
   }
 }
+

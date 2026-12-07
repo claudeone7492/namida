@@ -5,7 +5,7 @@ import 'feedback_holder.dart';
 import 'list_wrapper_base.dart';
 
 class YoutiPieFeedResult extends YoutiPieListWrapper<YoutubeFeed> with YoutiPieFeedbackHolder {
-  const YoutiPieFeedResult({super.items = const [], super.cacheKey, super.continuation});
+  const YoutiPieFeedResult({super.items = const [], super.cacheKey, super.continuation, super.paging, super.nextPage});
 
   ShortsSection get shortsSection => const ShortsSection();
 }
